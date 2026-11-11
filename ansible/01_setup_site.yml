@@ -1,0 +1,22 @@
+# 01_setup_site.yml
+---
+- name: Prepare a local static site folder
+  hosts: local
+  gather_facts: yes
+
+  tasks:
+    - name: Ensure site directory exists
+      ansible.builtin.file:
+        path: "{{ site_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Place a managed index.html
+      ansible.builtin.copy:
+        dest: "{{ site_dir }}/index.html"
+        mode: "0644"
+        content: |
+          <!doctype html>
+          <title>{{ site_title }}</title>
+          <h1>{{ site_title }}</h1>
+          <p>Created by Ansible on {{ ansible_facts['date_time']['date'] }}.</p>
