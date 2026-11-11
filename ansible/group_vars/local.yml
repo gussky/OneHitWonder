@@ -1,5 +1,5 @@
 # group_vars/local.yml
 ansible_python_interpreter: "{{ ansible_playbook_python }}"
-site_title: "Hello from Ansible (localhost)"
+site_title: "Hello from Melker poop (localhost)"
 site_port: 8000
 site_dir: "{{ ansible_env.HOME }}/ansible-local-demo/ansible-local-site"
