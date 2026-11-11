@@ -13,7 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Expose a port (adjust if your server binds a different one)
-EXPOSE 8000
+EXPOSE 5000
 
 # Run the Python program
 CMD ["python", "my_server.py"]
