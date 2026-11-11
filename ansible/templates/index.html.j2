@@ -1,0 +1,9 @@
+<!-- templates/index.html.j2 -->
+<!doctype html>
+<title>{{ site_title }}</title>
+<h1>{{ site_title }}</h1>
+<ul>
+  <li>OS family: {{ ansible_facts.os_family }}</li>
+  <li>Hostname: {{ ansible_facts.hostname }}</li>
+  <li>Generated: {{ ansible_facts.date_time.date }}</li>
+</ul>

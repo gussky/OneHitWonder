@@ -1,0 +1,44 @@
+# 02_template_and_handler.yml
+---
+- name: Render template & verify the page
+  hosts: local
+  gather_facts: yes
+
+  handlers:
+    - name: Start a temporary web server
+      ansible.builtin.command: "python3 -m http.server {{ site_port }} --bind 127.0.0.1"
+      args:
+        chdir: "{{ site_dir }}"
+      async: 30
+      poll: 0
+      changed_when: false
+      listen: verify-page
+
+    - name: Wait for the server to accept connections
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ site_port }}"
+        timeout: 10
+      listen: verify-page
+
+    - name: Fetch the page and check the title
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ site_port }}/"
+        return_content: true
+      register: page
+      failed_when: poop_name not in page.content
+      listen: verify-page
+
+  tasks:
+    - name: Ensure site directory exists
+      ansible.builtin.file:
+        path: "{{ site_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Render template
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: "{{ site_dir }}/index.html"
+        mode: "0644"
+      notify: verify-page
