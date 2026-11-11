@@ -1,0 +1,13 @@
+clouds:
+  xerces:
+    auth:
+      auth_url: "https://xerces.ericsson.net:5000"
+      project_name: "FRTN90-04"
+      username: "erucht0006"
+      password: "XSZW3u5f6QhkWfH"
+      user_domain_name: "xerces"
+      project_domain_id: "99882e968d0b44308e7ac01e78af2163"
+    region_name: "RegionOne"
+    interface: "public"
+    identity_api_version: 3
+
