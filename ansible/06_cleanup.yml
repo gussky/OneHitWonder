@@ -1,0 +1,18 @@
+# 06_cleanup.yml
+---
+- name: Remove the demo site
+  hosts: local
+  tasks:
+    - name: Stop the demo web server
+      ansible.builtin.command: pkill -f "http.server {{ site_port }}"
+      register: kill
+      failed_when: kill.rc not in [0, 1]
+      changed_when: kill.rc == 0
+
+    - name: Remove generated files
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ site_dir }}"
+        - "{{ ansible_env.HOME }}/ansible-local-demo/secret.txt"

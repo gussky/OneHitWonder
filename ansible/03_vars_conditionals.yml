@@ -1,0 +1,42 @@
+# 03_vars_conditionals.yml
+---
+- name: Demo conditionals & loops
+  hosts: local
+  gather_facts: yes
+
+  vars:
+    tools_common: [jq]
+    tools_debian: [curl]
+    tools_macos:  [wget]
+
+  tasks:
+    - name: Install on Debian/Ubuntu
+      become: yes
+      ansible.builtin.apt:
+        name: "{{ tools_common + tools_debian }}"
+        state: present
+        update_cache: yes
+        cache_valid_time: 3600
+      when: ansible_facts.os_family == "Debian"
+      tags: [packages]
+
+    - name: Install on macOS
+      community.general.homebrew:
+        name: "{{ tools_common + tools_macos }}"
+        state: present
+      when: ansible_facts.os_family == "Darwin"
+      tags: [packages]
+
+    - name: Create placeholder pages
+      ansible.builtin.copy:
+        dest: "{{ item.path }}"
+        content: "{{ item.content }}"
+        mode: "0644"
+      loop:
+        - { path: "{{ site_dir }}/about.html",   content: "about" }
+        - { path: "{{ site_dir }}/contact.html", content: "contact" }
+        - { path: "{{ site_dir }}/blog.html", content: "blog" }
+      when:
+        - ansible_facts.os_family != "Windows"
+        - site_dir is defined
+      tags: [content]
