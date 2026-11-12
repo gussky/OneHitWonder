@@ -4,7 +4,7 @@ from flask import Flask, jsonify
 conn = openstack.connect(cloud='xerces')
 
 # Names of your container and object
-CONTAINER  = 'peopleCounterStorage'
+CONTAINER  = 'agroup04-peopleCounterStorage'
 OBJECT_NAME = 'counter.txt'
 
 app = Flask(__name__)

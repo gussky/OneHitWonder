@@ -121,12 +121,12 @@
     - name: Create Swift container for the counter
       openstack.cloud.object_container:
         cloud: "{{ cloud_name }}"
-        name: peopleCounterStorage
+        name: agroup04-peopleCounterStorage
 
     - name: Create counter.txt (only if missing, never overwritten)
       openstack.cloud.object:
         cloud: "{{ cloud_name }}"
-        container: peopleCounterStorage
+        container: agroup04-peopleCounterStorage
         name: counter.txt
         data: "0"
 
@@ -136,7 +136,7 @@
         groups: webservers
         ansible_user: ubuntu
         ansible_ssh_common_args: "-o StrictHostKeyChecking=no"
-      loop: [ "{{ vm_1_floating_ip }}", "{{ vm_2_floating_ip }}" ]
+      loop: ["{{ vm_1_floating_ip }}", "{{ vm_2_floating_ip }}"]
 
 - name: Deploy and run my_server.py
   hosts: webservers
@@ -165,8 +165,6 @@
 
     - name: Start server with nohup
       become: no
-      shell: |
-        pkill -f "[m]y_server.py" || true
-        nohup python3 my_server.py > server.log 2>&1 &
+      shell: nohup python3 my_server.py > server.log 2>&1 &
       args:
         chdir: /home/ubuntu

@@ -68,6 +68,19 @@
         - "{{ vm_name_1 }}"
         - "{{ vm_name_2 }}"
 
+    - name: Remove counter object from Swift
+      openstack.cloud.object:
+        cloud: "{{ cloud_name }}"
+        container: agroup04-peopleCounterStorage
+        name: counter.txt
+        state: absent
+
+    - name: Remove Swift container for the counter
+      openstack.cloud.object_container:
+        cloud: "{{ cloud_name }}"
+        name: agroup04-peopleCounterStorage
+        state: absent
+
     - name: Remove a security group to open port 22 (SSH)
       openstack.cloud.security_group:
         cloud: "{{ cloud_name }}"
