@@ -1,0 +1,14 @@
+# 05_vault_demo.yml
+---
+- name: Use a secret from the vault
+  hosts: local
+  vars_files:
+    - group_vars/local_vault.yml
+
+  tasks:
+    - name: Write secret banner
+      ansible.builtin.copy:
+        dest: "{{ ansible_env.HOME }}/ansible-local-demo/secret.txt"
+        content: "{{ banner_secret }}"
+        mode: "0600"
+      diff: false
