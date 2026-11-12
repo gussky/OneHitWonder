@@ -19,7 +19,7 @@
     security_group_name: ssh-security-group
 
   tasks:
-    - name: Launch VM
+    - name: Delete VM
       openstack.cloud.server:
         cloud: "{{ cloud_name }}"
         state: absent
@@ -38,7 +38,7 @@
           runcmd:
           - touch HELLO_WORLD.txt
 
-    - name: Launch VM
+    - name: Delete VM
       openstack.cloud.server:
         cloud: "{{ cloud_name }}"
         state: absent
@@ -57,7 +57,7 @@
           runcmd:
           - touch HELLO_WORLD.txt
 
-    - name: Delete VMs and release their floating IPs
+    - name: Release their floating IPs
       openstack.cloud.server:
         cloud: "{{ cloud_name }}"
         state: absent
