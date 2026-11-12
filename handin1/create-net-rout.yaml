@@ -51,6 +51,11 @@
             port_range_min: 22
             port_range_max: 22
             remote_ip_prefix: "0.0.0.0/0"
+          - direction: ingress
+            protocol: tcp
+            port_range_min: 5000
+            port_range_max: 5000
+            remote_ip_prefix: "0.0.0.0/0"
     - name: Launch VM
       openstack.cloud.server:
         cloud: "{{ cloud_name }}"
@@ -112,3 +117,56 @@
     - name: Print floating IP for VM 2
       debug:
         msg: "{{ vm_name_2 }} floating IP: {{ vm_2_floating_ip.floating_ip.floating_ip_address }}"
+
+    - name: Create Swift container for the counter
+      openstack.cloud.object_container:
+        cloud: "{{ cloud_name }}"
+        name: peopleCounterStorage
+
+    - name: Create counter.txt (only if missing, never overwritten)
+      openstack.cloud.object:
+        cloud: "{{ cloud_name }}"
+        container: peopleCounterStorage
+        name: counter.txt
+        data: "0"
+
+    - name: Add VMs to inventory
+      add_host:
+        name: "{{ item.floating_ip.floating_ip_address }}"
+        groups: webservers
+        ansible_user: ubuntu
+        ansible_ssh_common_args: "-o StrictHostKeyChecking=no"
+      loop: [ "{{ vm_1_floating_ip }}", "{{ vm_2_floating_ip }}" ]
+
+- name: Deploy and run my_server.py
+  hosts: webservers
+  gather_facts: no
+  become: yes
+  tasks:
+    - name: Wait for VM to be reachable
+      wait_for_connection:
+        timeout: 300
+
+    - name: Install pip
+      apt:
+        name: python3-pip
+        update_cache: yes
+
+    - name: Copy server, requirements and credentials
+      copy:
+        src: "../{{ item }}"
+        dest: /home/ubuntu/
+        owner: ubuntu
+      loop: [my_server.py, requirements.txt, clouds.yaml]
+
+    - name: Install requirements
+      pip:
+        requirements: /home/ubuntu/requirements.txt
+
+    - name: Start server with nohup
+      become: no
+      shell: |
+        pkill -f "[m]y_server.py" || true
+        nohup python3 my_server.py > server.log 2>&1 &
+      args:
+        chdir: /home/ubuntu
