@@ -1,0 +1,21 @@
+- name: creating VM from image snapshot
+  hosts: localhost
+  gather_facts: no
+  collections:
+    - openstack.cloud
+  tasks:
+    - name: Launch a VM
+      openstack.cloud.server:
+        cloud: xerces
+        state: absent
+        name: demo-vm-snapshot
+        image: Ubuntu-24.04 # edit this
+        terminate_volume: true
+        flavor: c2m1
+        key_name: Boysens-Keys # edit this
+        network: private-net # edit this
+        auto_ip: false
+        security_groups:
+          - default
+        wait: yes
+        timeout: 300

@@ -1,4 +1,4 @@
-- name: creating VM from image
+- name: creating VM from image snapshot
   hosts: localhost
   gather_facts: no
   collections:
@@ -8,11 +8,13 @@
       openstack.cloud.server:
         cloud: xerces
         state: present
-        name: demo-vm
-        image: Ubuntu-22.04-jammy
+        name: demo-vm-snapshot
+        image: Ubuntu-24.04 # edit this
+        terminate_volume: true
         flavor: c2m1
-        key_name: YOUR-KEY-PAIR-NAME # edit this
-        network: internet
+        key_name: Boysens-Keys # edit this
+        network: private-net # edit this
+        auto_ip: false
         security_groups:
           - default
         wait: yes
