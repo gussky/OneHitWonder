@@ -1,4 +1,4 @@
-- name: Create VM with network and router
+- name: Create 2 VM with network and router
   hosts: localhost
   connection: local
   gather_facts: no
@@ -7,14 +7,15 @@
   vars:
     cloud_name: xerces
     external_network: internet
-    private_net_name: simple-demo-net
-    private_subnet_name: simple-demo-subnet
-    router_name: simple-demo-router
+    private_net_name: net
+    private_subnet_name: subnet
+    router_name: router
     cidr: 192.168.100.0/24
-    vm_name: simple-demo-vm
+    vm_name_1: vm-1
+    vm_name_2: vm-2
     vm_image: Ubuntu-22.04-jammy
     vm_flavor: c2m1
-    vm_key_name: YOUR-KEY-PAIR-NAME # edit this
+    vm_key_name: Boysens-Keys # edit this
     security_group_name: ssh-security-group
 
   tasks:
@@ -54,7 +55,7 @@
       openstack.cloud.server:
         cloud: "{{ cloud_name }}"
         state: present
-        name: "{{ vm_name }}"
+        name: "{{ vm_name_1 }}"
         image: "{{ vm_image }}"
         flavor: "{{ vm_flavor }}"
         key_name: "{{ vm_key_name }}"
@@ -68,3 +69,46 @@
           #cloud-config
           runcmd:
           - touch HELLO_WORLD.txt
+
+    - name: Launch VM
+      openstack.cloud.server:
+        cloud: "{{ cloud_name }}"
+        state: present
+        name: "{{ vm_name_2 }}"
+        image: "{{ vm_image }}"
+        flavor: "{{ vm_flavor }}"
+        key_name: "{{ vm_key_name }}"
+        network: "{{ private_net_name }}"
+        security_groups:
+          - default
+          - "{{ security_group_name }}"
+        wait: yes
+        timeout: 300
+        userdata: |
+          #cloud-config
+          runcmd:
+          - touch HELLO_WORLD.txt
+
+    - name: Give floating IP to VM 1
+      openstack.cloud.floating_ip:
+        cloud: "{{ cloud_name }}"
+        server: "{{ vm_name_1 }}"
+        network: "{{ external_network }}"
+        state: present
+      register: vm_1_floating_ip
+
+    - name: Print floating IP for VM 1
+      debug:
+        msg: "{{ vm_name_1 }} floating IP: {{ vm_1_floating_ip.floating_ip.floating_ip_address }}"
+
+    - name: Give floating IP to VM 2
+      openstack.cloud.floating_ip:
+        cloud: "{{ cloud_name }}"
+        server: "{{ vm_name_2 }}"
+        network: "{{ external_network }}"
+        state: present
+      register: vm_2_floating_ip
+
+    - name: Print floating IP for VM 2
+      debug:
+        msg: "{{ vm_name_2 }} floating IP: {{ vm_2_floating_ip.floating_ip.floating_ip_address }}"

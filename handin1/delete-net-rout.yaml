@@ -1,0 +1,104 @@
+- name: Delete 2 VM with network and router
+  hosts: localhost
+  connection: local
+  gather_facts: no
+  collections:
+    - openstack.cloud
+  vars:
+    cloud_name: xerces
+    external_network: internet
+    private_net_name: net
+    private_subnet_name: subnet
+    router_name: router
+    cidr: 192.168.100.0/24
+    vm_name_1: vm-1
+    vm_name_2: vm-2
+    vm_image: Ubuntu-22.04-jammy
+    vm_flavor: c2m1
+    vm_key_name: Boysens-Keys # edit this
+    security_group_name: ssh-security-group
+
+  tasks:
+    - name: Launch VM
+      openstack.cloud.server:
+        cloud: "{{ cloud_name }}"
+        state: absent
+        name: "{{ vm_name_1 }}"
+        image: "{{ vm_image }}"
+        flavor: "{{ vm_flavor }}"
+        key_name: "{{ vm_key_name }}"
+        network: "{{ private_net_name }}"
+        security_groups:
+          - default
+          - "{{ security_group_name }}"
+        wait: yes
+        timeout: 300
+        userdata: |
+          #cloud-config
+          runcmd:
+          - touch HELLO_WORLD.txt
+
+    - name: Launch VM
+      openstack.cloud.server:
+        cloud: "{{ cloud_name }}"
+        state: absent
+        name: "{{ vm_name_2 }}"
+        image: "{{ vm_image }}"
+        flavor: "{{ vm_flavor }}"
+        key_name: "{{ vm_key_name }}"
+        network: "{{ private_net_name }}"
+        security_groups:
+          - default
+          - "{{ security_group_name }}"
+        wait: yes
+        timeout: 300
+        userdata: |
+          #cloud-config
+          runcmd:
+          - touch HELLO_WORLD.txt
+
+    - name: Delete VMs and release their floating IPs
+      openstack.cloud.server:
+        cloud: "{{ cloud_name }}"
+        state: absent
+        name: "{{ item }}"
+        delete_ips: yes
+        wait: yes
+      loop:
+        - "{{ vm_name_1 }}"
+        - "{{ vm_name_2 }}"
+
+    - name: Remove a security group to open port 22 (SSH)
+      openstack.cloud.security_group:
+        cloud: "{{ cloud_name }}"
+        name: "{{ security_group_name }}"
+        state: absent
+        security_group_rules:
+          - direction: ingress
+            protocol: tcp
+            port_range_min: 22
+            port_range_max: 22
+            remote_ip_prefix: "0.0.0.0/0"
+    - name: Remove router and detach from private subnet
+      openstack.cloud.router:
+        cloud: "{{ cloud_name }}"
+        name: "{{ router_name }}"
+        network: "{{ external_network }}"
+        interfaces:
+          - "{{ private_subnet_name }}"
+        state: absent
+
+    - name: Remove private subnet
+      openstack.cloud.subnet:
+        cloud: "{{ cloud_name }}"
+        name: "{{ private_subnet_name }}"
+        network_name: "{{ private_net_name }}"
+        cidr: "{{ cidr }}"
+        ip_version: 4
+        state: absent
+
+    - name: Remove private network
+      openstack.cloud.network:
+        cloud: "{{ cloud_name }}"
+        name: "{{ private_net_name }}"
+        state: absent
