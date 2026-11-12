@@ -1,0 +1,19 @@
+- name: creating VM from image
+  hosts: localhost
+  gather_facts: no
+  collections:
+    - openstack.cloud
+  tasks:
+    - name: Launch a VM
+      openstack.cloud.server:
+        cloud: xerces
+        state: present
+        name: demo-vm
+        image: Ubuntu-22.04-jammy
+        flavor: c2m1
+        key_name: YOUR-KEY-PAIR-NAME # edit this
+        network: internet
+        security_groups:
+          - default
+        wait: yes
+        timeout: 300
