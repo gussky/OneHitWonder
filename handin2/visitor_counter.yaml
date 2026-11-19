@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: visitor-counter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: visitor-counter
+  template:
+    metadata:
+      labels:
+        app: visitor-counter
+    spec:
+      containers:
+      - name: visitor-counter
+        image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/visitor_counter:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 5000         # Flask listens on 5000 (my_server.py)
+        volumeMounts:
+        - name: clouds-config
+          mountPath: /etc/openstack   # clouds.yaml mounted at runtime, not baked into the image
+          readOnly: true
+      imagePullSecrets:
+      - name: gitlab-registry-credentials
+      volumes:
+      - name: clouds-config
+        secret:
+          secretName: clouds-yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: visitor-counter-service
+spec:
+  type: NodePort
+  selector:
+    app: visitor-counter
+  ports:
+  - port: 80
+    targetPort: 5000
+    nodePort: 30080
