@@ -1,9 +1,11 @@
 #ssh key setup, must be before the playbooks
 export SSH_KEY_PAIR=Boysens-Keys
-export SSH_KEY_PATH=/home/melker/.ssh/id_ed25519
+export SSH_KEY_PATH=${SSH_KEY_PATH:-$HOME/.ssh/id_ed25519}
 
 eval $(ssh-agent -s)
 ssh-add $SSH_KEY_PATH
+
+rm ~/.ssh/known_hosts
 
 #check that the key pair exist
 openstack keypair list

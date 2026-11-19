@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: visitor-counter
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: visitor-counter
@@ -20,7 +20,7 @@ spec:
         - containerPort: 5000         # Flask listens on 5000 (my_server.py)
         volumeMounts:
         - name: clouds-config
-          mountPath: /etc/openstack   # clouds.yaml mounted at runtime, not baked into the image
+          mountPath: /etc/openstack   # clouds.yaml mounted at runtime
           readOnly: true
       imagePullSecrets:
       - name: gitlab-registry-credentials
