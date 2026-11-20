@@ -1,4 +1,12 @@
-.venv
+.venv/
+__pycache__/
 .DS_Store
 clouds.yaml
+secure.yaml
+*openrc*.sh
 k3s.yaml
+kubeconfig*
+*.kubeconfig
+inventory.ini
+.vault_pass*
+*.retry
