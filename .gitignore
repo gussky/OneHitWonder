@@ -1,4 +1,4 @@
 .venv
-.DS_store
+.DS_Store
 clouds.yaml
 k3s.yaml
