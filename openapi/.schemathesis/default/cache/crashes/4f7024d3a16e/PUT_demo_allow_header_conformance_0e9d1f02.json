@@ -1,0 +1,87 @@
+{
+  "operation": "PUT /demo",
+  "method": "OPTIONS",
+  "path_template": "/demo",
+  "fingerprint": "0e9d1f02",
+  "case_id": "ZBEDF0",
+  "code_sample": "curl -X OPTIONS -H 'Content-Type: application/json' -d '{\"message\": \"\"}' http://localhost:8080/demo",
+  "sequence": [
+    {
+      "method": "OPTIONS",
+      "url": "http://localhost:8080/demo",
+      "url_template": "http://localhost:8080/demo",
+      "headers": {
+        "User-Agent": "schemathesis/4.34.2",
+        "Accept-Encoding": "gzip, deflate",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "X-Schemathesis-TestCaseId": "ZBEDF0",
+        "Content-Type": "application/json",
+        "Content-Length": "15"
+      },
+      "response": {
+        "status_code": 405,
+        "headers": {
+          "date": "Wed, 25 Nov 2026 08:45:05 GMT",
+          "server": "uvicorn",
+          "allow": "GET, HEAD",
+          "content-type": "application/problem+json",
+          "content-length": "101"
+        },
+        "body": "{\"type\": \"about:blank\", \"title\": \"Method Not Allowed\", \"detail\": \"Method Not Allowed\", \"status\": 405}"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "allow_header_conformance",
+          "status": "failure",
+          "message": "Allow header mismatch\n\n`Allow: GET, HEAD` does not match the schema. Missing documented methods: DELETE, PUT\n\nList exactly the methods this resource supports in `Allow`"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 1.875218003988266e-06,
+          "mode": "negative"
+        },
+        "components": {
+          "BODY": "positive"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Unspecified HTTP method: OPTIONS",
+            "location": null,
+            "parameter": null,
+            "parameter_location": null,
+            "scenario": "unspecified_http_method"
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {}
+      },
+      "path": "/demo",
+      "path_parameters": {},
+      "query": {},
+      "case_headers": {},
+      "cookies": {},
+      "case_body": {
+        "encoding": "json",
+        "value": {
+          "message": ""
+        }
+      },
+      "media_type": "application/json",
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "PUT /demo"
+    }
+  ],
+  "aliases": [
+    "Ufrioc"
+  ]
+}

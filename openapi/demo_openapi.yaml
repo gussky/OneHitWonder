@@ -1,0 +1,56 @@
+openapi: 3.0.0
+info:
+  title: Example API
+  version: "1.0"
+paths:
+  /demo:
+    get:
+      summary: Get greeting
+      operationId: demo_openapi.demo_get
+      responses:
+        "200":
+          description: A greeting message
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+    put:
+      summary: Update greeting
+      operationId: demo_openapi.demo_put
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+      responses:
+        "200":
+          description: Updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        "400":
+          description: Invalid input
+    delete:
+      summary: Delete greeting
+      operationId: demo_openapi.demo_delete
+      responses:
+        "200":
+          description: Deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string

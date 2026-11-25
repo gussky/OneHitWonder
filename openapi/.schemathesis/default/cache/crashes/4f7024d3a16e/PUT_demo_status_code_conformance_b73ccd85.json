@@ -1,0 +1,96 @@
+{
+  "operation": "PUT /demo",
+  "method": "PUT",
+  "path_template": "/demo",
+  "fingerprint": "b73ccd85",
+  "case_id": "YVEJzh",
+  "code_sample": "curl -X PUT -H 'Content-Type: application/json' -d '\ufffd' http://localhost:8080/demo",
+  "sequence": [
+    {
+      "method": "PUT",
+      "url": "http://localhost:8080/demo",
+      "url_template": "http://localhost:8080/demo",
+      "headers": {
+        "User-Agent": "schemathesis/4.34.2",
+        "Accept-Encoding": "gzip, deflate",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "X-Schemathesis-TestCaseId": "YVEJzh",
+        "Content-Type": "application/json",
+        "Content-Length": "1"
+      },
+      "response": {
+        "status_code": 500,
+        "headers": {
+          "date": "Wed, 25 Nov 2026 08:45:05 GMT",
+          "server": "uvicorn",
+          "content-type": "application/problem+json",
+          "content-length": "240"
+        },
+        "body": "{\"type\": \"about:blank\", \"title\": \"Internal Server Error\", \"detail\": \"The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.\", \"status\": 500}"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "status_code_conformance",
+          "status": "failure",
+          "message": "Undocumented status code\n\nReceived: 500\nDocumented: 200, 400"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 0.00036458298563957214,
+          "mode": "negative"
+        },
+        "components": {
+          "BODY": "negative"
+        },
+        "phase": {
+          "name": "fuzzing",
+          "data": {
+            "type": "FuzzingPhaseData",
+            "description": "Invalid syntax: random bytes",
+            "location": null,
+            "parameter": null,
+            "parameter_location": "BODY",
+            "mutations": [
+              {
+                "path": [],
+                "parameter_location": "body",
+                "schema_pointer": "",
+                "channel": "schema",
+                "operator": "syntax_fuzzing",
+                "keywords": [],
+                "parameter": null,
+                "original_value": null,
+                "new_value": null
+              }
+            ]
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {}
+      },
+      "path": "/demo",
+      "path_parameters": {},
+      "query": {},
+      "case_headers": {},
+      "cookies": {},
+      "case_body": {
+        "encoding": "base64",
+        "value": "gA=="
+      },
+      "media_type": "application/json",
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "PUT /demo"
+    }
+  ],
+  "aliases": [
+    "nVVKFX"
+  ]
+}
