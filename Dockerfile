@@ -10,7 +10,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the rest of your application code
-COPY . .
+COPY my_server.py .
 
 # Expose a port (adjust if your server binds a different one)
 EXPOSE 5000
