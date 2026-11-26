@@ -1,5 +1,5 @@
 stages: [build]
-tags: ["docker-executor"]]
+tags: ["docker-executor"]
 
 variables:
   DOCKER_HOST: tcp://docker:2375
