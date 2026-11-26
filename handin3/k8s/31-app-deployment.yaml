@@ -13,9 +13,12 @@ spec:
       labels:
         app: app
     spec:
+      imagePullSecrets:
+      - name: gitlab-registry-credentials
       containers:
       - name: app
-        image: python:3.11-slim
+        image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/app:latest
+        imagePullPolicy: Always
         env:
         - name: RABBIT_HOST
           value: rabbitmq
@@ -26,20 +29,8 @@ spec:
         - name: REDIS_HOST
           value: redis
         ports:
-        - containerPort: 5000
-        volumeMounts:
-        - name: app-code
-          mountPath: /opt/app
-        command: ["/bin/sh","-lc"]
-        args:
-        - >
-          ulimit -n 65535 &&
-          pip install --no-cache-dir flask pika redis &&
-          python /opt/app/app.py
-      volumes:
-      - name: app-code
-        configMap:
-          name: app-code
+        - containerPort: 5000         # Flask listens on 5000 (my_server.py)
+
 ---
 apiVersion: v1
 kind: Service
