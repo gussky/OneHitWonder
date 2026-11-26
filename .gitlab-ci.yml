@@ -35,7 +35,7 @@ build-image:
 
 build-handin3:
   stage: build
-  iamge:docker:24-cli
+  iamge: docker:24-cli
   services:
     - name: docker:24-dind
       command: ["--tls=false", "--mtu=1460"]
@@ -47,9 +47,11 @@ build-handin3:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - TAG="${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
     - |
-      for svc in app worker; do
-        IMG="$CI_REGISTRY_IMAGE/$svc"
-        docker build --pull -t "$IMG:$TAG" -t "$IMG:$IMG:latest" "handin3/$svc"
-        docker push "$IMG:$TAG"
-        docker push "$IMG:latest"
-      done
+      APP_IMG="$CI_REGISTRY_IMAGE/app"
+      WORKER_IMG="$CI_REGISTRY_IMAGE/worker"
+      docker build --pull -t "$APP_IMG:$TAG" -t "$APP_IMG:$APP_IMG:latest" "handin3/app"
+      docker push "$APP_IMG:$TAG"
+      docker push "$APP_IMG:latest"
+      docker build --pull -t "$WORKER_IMG:$TAG" -t "$WORKER_IMG:$WORKER_IMG:latest" "handin3/worker"
+      docker push "$WORKER_IMG:$TAG"
+      docker push "$WORKER_IMG:latest"
