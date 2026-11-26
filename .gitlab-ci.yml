@@ -32,3 +32,24 @@ build-image:
         docker tag "$CI_REGISTRY_IMAGE:$TAG" "$CI_REGISTRY_IMAGE:latest"
         docker push "$CI_REGISTRY_IMAGE:latest"
       fi
+
+build-handin3:
+  stage: build
+  iamge:docker:24-cli
+  services:
+    - name: docker:24-dind
+      command: ["--tls=false", "--mtu=1460"]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+  script:
+    - set -eu
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - TAG="${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
+    - |
+      for svc in app worker; do
+        IMG="$CI_REGISTRY_IMAGE/$svc"
+        docker build --pull -t "$IMG:$TAG" -t "$IMG:$IMG:latest" "handin3/$svc"
+        docker push "$IMG:$TAG"
+        docker push "$IMG:latest"
+      done

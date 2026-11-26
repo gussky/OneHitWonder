@@ -2,10 +2,16 @@ import os, json, time, sys
 import pika
 import redis
 
-RABBIT_HOST = os.getenv("RABBIT_HOST", "rabbitmq")
-RABBIT_USER = os.getenv("RABBIT_USER", "appuser")
-RABBIT_PASS = os.getenv("RABBIT_PASS", "appsecret")
-REDIS_HOST  = os.getenv("REDIS_HOST", "redis")
+def checkEnvVar(name):
+    if os.getenv(name) is None:
+        raise Exception(f"{name} must be set in environment")    
+for name in ["RABBIT_USER", "RABBIT_PASS", "RABBIT_HOST", "REDIS_HOST"]:
+    checkEnvVar(name)
+
+RABBIT_HOST = os.getenv("RABBIT_HOST")
+RABBIT_USER = os.getenv("RABBIT_USER")
+RABBIT_PASS = os.getenv("RABBIT_PASS")
+REDIS_HOST  = os.getenv("REDIS_HOST")
 
 r = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
 

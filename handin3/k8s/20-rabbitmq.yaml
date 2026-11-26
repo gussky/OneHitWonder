@@ -18,9 +18,15 @@ spec:
         image: rabbitmq:3
         env:
         - name: RABBITMQ_DEFAULT_USER
-          value: appuser
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: RABBIT_USER
         - name: RABBITMQ_DEFAULT_PASS
-          value: appsecret
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: RABBIT_PASS
         ports:
         - containerPort: 5672
 ---

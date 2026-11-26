@@ -19,15 +19,11 @@ spec:
       - name: app
         image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/app:latest
         imagePullPolicy: Always
-        env:
-        - name: RABBIT_HOST
-          value: rabbitmq
-        - name: RABBIT_USER
-          value: appuser
-        - name: RABBIT_PASS
-          value: appsecret
-        - name: REDIS_HOST
-          value: redis
+        envFrom:
+        - configMapRef:
+            name: env
+        -  secretRef:
+            name: app-secrets
         ports:
         - containerPort: 5000         # Flask listens on 5000 (my_server.py)
 

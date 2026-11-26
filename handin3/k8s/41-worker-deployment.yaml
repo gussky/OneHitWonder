@@ -19,17 +19,8 @@ spec:
       - name: worker
         image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/worker:latest
         imagePullPolicy: Always
-        env:
-        - name: RABBIT_HOST
-          value: rabbitmq
-        - name: RABBIT_USER
-          value: appuser
-        - name: RABBIT_PASS
-          value: appsecret
-        - name: REDIS_HOST
-          value: redis
-      volumes:
-      - name: worker-code
-        configMap:
-          name: worker-code
-          spec:
+        envFrom:
+        - configMapRef:
+            name: env
+        -  secretRef:
+            name: app-secrets
