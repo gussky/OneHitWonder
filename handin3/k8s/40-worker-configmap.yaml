@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: worker-code
+  namespace: webapp-mq
+data:
+  worker.py: worker/worker.py

@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: webapp-mq
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      imagePullSecrets:
+      - name: gitlab-registry-credentials
+      containers:
+      - name: worker
+        image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/worker:latest
+        imagePullPolicy: Always
+        env:
+        - name: RABBIT_HOST
+          value: rabbitmq
+        - name: RABBIT_USER
+          value: appuser
+        - name: RABBIT_PASS
+          value: appsecret
+        - name: REDIS_HOST
+          value: redis
+      volumes:
+      - name: worker-code
+        configMap:
+          name: worker-code
+          spec:
