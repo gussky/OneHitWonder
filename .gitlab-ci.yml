@@ -49,9 +49,9 @@ build-handin3:
     - |
       APP_IMG="$CI_REGISTRY_IMAGE/app"
       WORKER_IMG="$CI_REGISTRY_IMAGE/worker"
-      docker build --pull -t "$APP_IMG:$TAG" -t "$APP_IMG:$APP_IMG:latest" "handin3/app"
+      docker build --pull -t "$APP_IMG:$TAG" -t "$APP_IMG:latest" "handin3/app"
       docker push "$APP_IMG:$TAG"
       docker push "$APP_IMG:latest"
-      docker build --pull -t "$WORKER_IMG:$TAG" -t "$WORKER_IMG:$WORKER_IMG:latest" "handin3/worker"
+      docker build --pull -t "$WORKER_IMG:$TAG" -t "$WORKER_IMG:latest" "handin3/worker"
       docker push "$WORKER_IMG:$TAG"
       docker push "$WORKER_IMG:latest"
