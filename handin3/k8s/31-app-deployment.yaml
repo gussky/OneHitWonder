@@ -17,7 +17,7 @@ spec:
       - name: gitlab-registry-credentials
       containers:
       - name: app
-        image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/app:latest
+        image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/app:b767883c
         imagePullPolicy: Always
         envFrom:
         - configMapRef:
