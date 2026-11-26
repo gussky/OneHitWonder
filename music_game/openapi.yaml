@@ -1,0 +1,55 @@
+openapi: "3.0.0"
+info:
+  title: "Crowd - Rarity Music Trivia API"
+  version: "1.0"
+paths:
+  /prompt:
+    get:
+      operationId: api.get_prompt
+      summary: Get the active music prompt
+      responses:
+        "200":
+          description: Active prompt
+  /submissions:
+    post:
+      operationId: api.create_submission
+      summary: Submit a song for the active prompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [player, artist, title]
+              properties:
+                player:
+                  type: string
+                artist:
+                  type: string
+                title:
+                  type: string
+      responses:
+        "202":
+          description: Submission queued for scoring
+  /submissions/{submission_id}:
+    get:
+      operationId: api.get_submission
+      summary: Get submission verification status and rarity score
+      parameters:
+        - name: submission_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Submission status and score
+        "404":
+          description: Submission not found
+  /leaderboard:
+    get:
+      operationId: api.get_leaderboard
+      summary: Get current leaderboard
+      responses:
+        "200":
+          description: Top player scores
