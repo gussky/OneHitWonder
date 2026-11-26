@@ -1,5 +1,4 @@
 stages: [build]
-tags: ["docker-executor"]
 
 variables:
   DOCKER_HOST: tcp://docker:2375
@@ -8,6 +7,7 @@ variables:
 
 build-handin3:
   stage: build
+  tags: ["docker-executor"]
   image: docker:24-cli
   services:
     - name: docker:24-dind
