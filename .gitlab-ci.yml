@@ -35,7 +35,7 @@ build-image:
 
 build-handin3:
   stage: build
-  iamge: docker:24-cli
+  image: docker:24-cli
   services:
     - name: docker:24-dind
       command: ["--tls=false", "--mtu=1460"]
