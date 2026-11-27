@@ -4,7 +4,7 @@ metadata:
   name: worker
   namespace: webapp-mq
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: worker
@@ -14,13 +14,13 @@ spec:
         app: worker
     spec:
       imagePullSecrets:
-      - name: gitlab-registry-credentials
+        - name: gitlab-registry-credentials
       containers:
-      - name: worker
-        image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/worker:latest
-        imagePullPolicy: Always
-        envFrom:
-        - configMapRef:
-            name: env
-        -  secretRef:
-            name: app-secrets
+        - name: worker
+          image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/worker:latest
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef:
+                name: env
+            - secretRef:
+                name: app-secrets
