@@ -51,7 +51,7 @@ def stats():
     total = int(r.get("total_processed") or 0)
     last = r.get("last_value")
     recent = r.lrange("recent_values", 0, 9)  # latest 10
-    return jsonify({"total_processed": total, "last_value": last, "recent": recent})
+    return jsonify({"ps har processat": total, "last_value": last, "recent": recent})
 
 @app.route("/", methods=["GET"])
 def root():
