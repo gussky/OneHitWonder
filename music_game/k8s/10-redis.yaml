@@ -13,6 +13,8 @@ spec:
       labels:
         app: redis
     spec:
+      nodeSelector:
+        node-role: stateful
       containers:
       - name: redis
         image: redis:7

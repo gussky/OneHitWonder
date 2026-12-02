@@ -81,4 +81,4 @@
   tasks:
     - name: Install K3s agent
       shell: |
-        curl -sfL https://get.k3s.io | K3S_URL="https://{{ k3s_server_ip }}:6443" K3S_TOKEN="{{ k3s_join_token }}" sh 
+        curl -sfL https://get.k3s.io | K3S_URL="https://{{ k3s_server_ip }}:6443" K3S_TOKEN="{{ k3s_join_token }}" INSTALL_K3S_EXEC="--node-label node-role={{ 'stateful' if 'stateful' in inventory_hostname else 'stateless' }}" sh 
