@@ -1,0 +1,18 @@
+Modification of ConfigMap or Secret:
+    "kubectl -n webapp-mq rollout restart" 
+
+Modification of application:
+    kubectl -n webapp-mq set image deployment/app app=gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/app:<commit-sha>
+    kubectl -n webapp-mq rollout status deployment/app
+
+Modification of worker:
+    kubectl -n webapp-mq set image deployment/app app=gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/app:<commit-sha>
+    kubectl -n webapp-mq rollout status deployment/worker
+
+Inspect pods:
+    kubectl -n webapp-mq get pods -w
+
+Rollback:
+    kubectl -n webapp-mq rollout undo deployment/app
+    kubectl -n webapp-mq rollout undo deployment/worker
+

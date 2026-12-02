@@ -1,0 +1,3 @@
+run playbooks:
+    ansible-playbook build_infrastrucutre/create_bastion_and_workers.yaml
+    ansible-playbook build_infrastrucutre/install-k3s.yaml
