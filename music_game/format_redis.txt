@@ -1,0 +1,38 @@
+REDIS:
+
+Key: question:2026-12-02
+{
+  "date": "2026-12-02",
+  "question": "Category: A Swedish song with a name in the title",
+  "total_submissions": 120
+}
+
+// Key: song:2026-12-02:melker:melker_sjunger_latar
+{
+  "date": "2026-12-02",
+  "track_id": xxxxxxxxxxxx
+  "artist": "Melker",
+  "title": "Melker sjunger låtar",
+  "mentions": 20
+  "popularity_rank": 45 //0 to 100
+  "api_source": 'spotify'
+}
+
+// Key: submission:a1b2c3d4
+{
+  "submission_id": "a1b2c3d4",
+  "date": "2026-12-02",
+  "player": "gustav",
+  "artist": "Melker",
+  "title": "Melker sjunger låtar",
+  "song_key": "song:2026-12-02:melker:melker_sjunger_latar",
+  "status": "scored",
+  "score": 85
+}
+
+// Key: leaderboard:2026-12-02  (Sorted Set) (Unique Names)
+{
+  "alice": 95,
+  "gustav": 85,
+  "bob": 40
+}

@@ -3,13 +3,30 @@ info:
   title: "Crowd - Rarity Music Trivia API"
   version: "1.0"
 paths:
-  /prompt:
+  /question:
     get:
-      operationId: api.get_prompt
-      summary: Get the active music prompt
+      operationId: api.get_question
+      summary: Get the active music question
       responses:
         "200":
-          description: Active prompt
+          description: Active question
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  category:
+                    type: string
+                    example: "title"
+                  date:
+                    type: string
+                    example: "2026-12-02"
+                  question:
+                    type: string
+                    example: "A Swedish song with a name in the title"
+                  total_submissions:
+                    type: integer
+                    example: 120
   /submissions:
     post:
       operationId: api.create_submission
@@ -24,13 +41,41 @@ paths:
               properties:
                 player:
                   type: string
+                  example: "gustav"
                 artist:
                   type: string
+                  example: "ASAP Rocky"
                 title:
                   type: string
+                  example: "Praise the Lord"
       responses:
         "202":
           description: Submission queued for scoring
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  submission_id:
+                    type: string
+                    example: "a1b2c3d4"
+                  date:
+                    type: string
+                    example: "2026-12-02"
+                  player:
+                    type: string
+                    example: "gustav"
+                  artist:
+                    type: string
+                    example: "ASAP Rocky"
+                  title:
+                    type: string
+                    example: "Praise the Lord"
+                  status:
+                    type: string
+                    example: "queued"
+        "400":
+          description: Invalid submission payload
   /submissions/{submission_id}:
     get:
       operationId: api.get_submission
@@ -44,12 +89,68 @@ paths:
       responses:
         "200":
           description: Submission status and score
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  submission_id:
+                    type: string
+                    example: "a1b2c3d4"
+                  date:
+                    type: string
+                    example: "2026-12-02"
+                  player:
+                    type: string
+                    example: "gustav"
+                  artist:
+                    type: string
+                    example: "Melker"
+                  title:
+                    type: string
+                    example: "Melker sjunger låtar"
+                  song_key:
+                    type: string
+                    example: "song:2026-12-02:melker:melker_sjunger_latar"
+                  status:
+                    type: string
+                    enum: [queued, verified, rejected, scored]
+                    example: "scored"
+                  score:
+                    type: integer
+                    example: 85
         "404":
-          description: Submission not found
+          description: Answer invalid
   /leaderboard:
     get:
       operationId: api.get_leaderboard
       summary: Get current leaderboard
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2026-12-02"
       responses:
         "200":
           description: Top player scores
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date:
+                    type: string
+                    example: "2026-12-02"
+                  leaderboard:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        player:
+                          type: string
+                          example: "alice"
+                        score:
+                          type: integer
+                          example: 95

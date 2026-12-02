@@ -1,0 +1,9 @@
+RABBITMQ JOB (queue: "jobs"):
+
+{
+  "submission_id": "a1b2c3d4",
+  "date": "2026-12-02",
+  "player": "gustav",
+  "answer": "Category: Melker sjunger låtar",
+  "submitted_at": 1796223103.42
+}
