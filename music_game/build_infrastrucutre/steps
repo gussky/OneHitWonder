@@ -21,3 +21,13 @@ kubectl -n wonder create secret docker-registry gitlab-registry-credentials \
 kubectl -n wonder create secret generic app-secrets \
   --from-literal=RABBIT_USER="user" \
   --from-literal=RABBIT_PASS="<YOUR_PASSWORD>"
+
+deploy to the cluster (run from music_game/ after every rebuild):
+    export KUBECONFIG=../k3s.yaml
+    kubectl apply -f k8s/00-namespace.yaml
+    ansible-vault view secrets.vault.yaml | kubectl apply -f -
+    kubectl apply -f k8s/
+
+    A new cluster has no secrets, so they are kept encrypted in secrets.vault.yaml
+    (RabbitMQ login and GitLab registry token). The namespace has to exist before
+    they can be added. ansible-vault asks for the vault password.
