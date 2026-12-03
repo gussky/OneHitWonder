@@ -5,7 +5,7 @@ variables:
   DOCKER_TLS_CERTDIR: ""
   DOCKER_DRIVER: overlay2
 
-build-handin3:
+build-music-game:
   stage: build
   tags: ["docker-executor"]
   image: docker:24-cli
@@ -22,9 +22,9 @@ build-handin3:
     - |
       APP_IMG="$CI_REGISTRY_IMAGE/app"
       WORKER_IMG="$CI_REGISTRY_IMAGE/worker"
-      docker build --pull -t "$APP_IMG:$TAG" -t "$APP_IMG:latest" "handin3/app"
+      docker build --pull -t "$APP_IMG:$TAG" -t "$APP_IMG:latest" "music_game/app"
       docker push "$APP_IMG:$TAG"
       docker push "$APP_IMG:latest"
-      docker build --pull -t "$WORKER_IMG:$TAG" -t "$WORKER_IMG:latest" "handin3/worker"
+      docker build --pull -t "$WORKER_IMG:$TAG" -t "$WORKER_IMG:latest" "music_game/worker"
       docker push "$WORKER_IMG:$TAG"
       docker push "$WORKER_IMG:latest"
