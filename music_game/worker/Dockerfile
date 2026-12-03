@@ -6,11 +6,11 @@ WORKDIR /worker
 
 # Copy dependency file first (if you have requirements.txt)
 # This way Docker can cache dependency installation
-COPY requirements.txt ./
+COPY worker/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the rest of your application code
-COPY worker.py .
+COPY enums.py worker/worker.py ./
 
 # Run the Python program
 CMD ["python", "worker.py"]

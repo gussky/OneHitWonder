@@ -2,45 +2,88 @@ import os, json, time, sys
 import pika
 import redis
 
-def checkEnvVar(name):
-    if os.getenv(name) is None:
-        raise Exception(f"{name} must be set in environment")    
-for name in ["RABBIT_USER", "RABBIT_PASS", "RABBIT_HOST", "REDIS_HOST"]:
-    checkEnvVar(name)
+from enums import Keys, SubmissionStatus, Categories
 
-RABBIT_HOST = os.getenv("RABBIT_HOST")
-RABBIT_USER = os.getenv("RABBIT_USER")
-RABBIT_PASS = os.getenv("RABBIT_PASS")
-REDIS_HOST  = os.getenv("REDIS_HOST")
+class Worker:
+    def __init__(self, redis_client):
+        self.redis = redis_client
 
-r = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
+    def process_job(self, job):
+        #runs one submission through every step
+        key = f"submission:{job['submission_id']}"
+        self.redis.hset(key, "status", "processing")
 
-creds = pika.PlainCredentials(RABBIT_USER, RABBIT_PASS)
-params = pika.ConnectionParameters(host=RABBIT_HOST, credentials=creds, heartbeat=30)
-conn = None
+        song = self.getCachedAnswer(job)
+        if song is None:
+            song = self.getNotCachedAnswer(job)
 
-while True:
-    try:
-        conn = pika.BlockingConnection(params)
-        ch = conn.channel()
-        ch.queue_declare(queue="jobs", durable=False)
+        if song is None or not self.matchesQuestion(job, song):
+            self.redis.hset(key, "status", "rejected")
+            return
 
-        def on_msg(ch, method, properties, body):
+        score = self.calcScore(job, song)
+        self.updateScore(job, song, score)
+
+    def getCachedAnswer(self, job):
+        """Return the song from Redis, or None if it isn't cached."""
+        # TODO
+        raise NotImplementedError
+
+    def getNotCachedAnswer(self, job):
+        """Look the song up on Deezer and cache it. Return None if it doesn't exist."""
+        # TODO
+        raise NotImplementedError
+
+    def matchesQuestion(self, job, song):
+        """Return True if the song fits the question's category."""
+        # TODO
+        pass
+
+        # TODO
+        raise NotImplementedError
+
+    def calcScore(self, job, song):
+        """Return 0-100, where a rarer answer scores higher."""
+        # TODO
+        raise NotImplementedError
+
+    def updateScore(self, job, song, score):
+        """Save the score and status "scored" on the submission, and update the leaderboard."""
+        # TODO
+        raise NotImplementedError
+
+    def on_msg(self, ch, method, properties, body):
+        try:
+            job = json.loads(body.decode("utf-8"))
+            self.process_job(job)
+            print(f"Processed: {job['submission_id']}", flush=True)
+            ch.basic_ack(method.delivery_tag)
+        except Exception as e:
+            # TODO: retry if Deezer or Redis is down. For now the job is dropped.
+            print(f"ERR processing: {e!r}", file=sys.stderr, flush=True)
+            ch.basic_nack(method.delivery_tag, requeue=False)
+
+    def run(self, params):
+        while True:
             try:
-                msg = json.loads(body.decode("utf-8"))
-                val = msg.get("value")
-                if val is not None:
-                    r.incr("total_processed", amount=1)
-                    r.lpush("recent_values", val)
-                    r.ltrim("recent_values", 0, 99)
-                    r.set("last_value", val)
-                    print(f"Processed: {val}", flush=True)
+                conn = pika.BlockingConnection(params)
+                ch = conn.channel()
+                ch.queue_declare(queue="jobs", durable=False)
+                ch.basic_qos(prefetch_count=1)  # one job at a time per worker
+                ch.basic_consume(queue="jobs", on_message_callback=self.on_msg)
+                print("Worker consuming...", flush=True)
+                ch.start_consuming()
             except Exception as e:
-                print(f"ERR processing: {e}", file=sys.stderr, flush=True)
+                print(f"Worker connection error: {e!r}. Retrying in 2s", file=sys.stderr, flush=True)
+                time.sleep(2)
 
-        ch.basic_consume(queue="jobs", on_message_callback=on_msg, auto_ack=True)
-        print("Worker consuming...")
-        ch.start_consuming()
-    except Exception as e:
-        print(f"Worker connection error: {e}. Retrying in 2s", file=sys.stderr, flush=True)
-        time.sleep(2)
+
+if __name__ == "__main__":
+    for name in ["RABBIT_USER", "RABBIT_PASS", "RABBIT_HOST", "REDIS_HOST"]:
+        if os.getenv(name) is None:
+            raise Exception(f"{name} must be set in environment")
+
+    r = redis.Redis(host=os.environ["REDIS_HOST"], port=6379, decode_responses=True)
+    creds = pika.PlainCredentials(os.environ["RABBIT_USER"], os.environ["RABBIT_PASS"])
+    params = pika.ConnectionParameters(host=os.environ["RABBIT_HOST"], credentials=creds, heartbeat=30)
+    Worker(r).run(params)

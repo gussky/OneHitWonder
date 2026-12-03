@@ -1,5 +1,19 @@
 from enum import Enum
 
+class Fields(str, Enum):
+    #redis key prefixes
+    QUESTION = "question"
+    SUBMISSION = "submission"
+    SONG = "song"
+    LEADERBOARD = "leaderboard"
+    #job fields
+    SUBMISSION_ID = "submission_id"
+    DATE = "date"
+    PLAYER = "player"
+    CATEGORY = "questions_category"
+    ANSWER = "user_answer"
+    STATUS = "status"
+
 class SubmissionStatus(str, Enum):
     QUEUED = "queued"
     PROCESSING = "processing"
