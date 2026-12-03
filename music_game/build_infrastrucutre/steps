@@ -10,3 +10,14 @@ eval $(ssh-agent -s)
 ssh-add $SSH_KEY_PATH
 
 rm ~/.ssh/known_hosts
+
+# 1. GitLab registry pull secret (use your GitLab username & deploy token / password)
+kubectl -n wonder create secret docker-registry gitlab-registry-credentials \
+  --docker-server=gitlab.control.lth.se:5050 \
+  --docker-username="<GITLAB_USERNAME>" \
+  --docker-password="<GITLAB_TOKEN_OR_PASSWORD>"
+
+# 2. App/RabbitMQ credentials secret (needed by rabbitmq, app, and worker)
+kubectl -n wonder create secret generic app-secrets \
+  --from-literal=RABBIT_USER="user" \
+  --from-literal=RABBIT_PASS="<YOUR_PASSWORD>"
