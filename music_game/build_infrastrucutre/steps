@@ -1,3 +1,12 @@
 run playbooks:
     ansible-playbook build_infrastrucutre/create_bastion_and_workers.yaml
     ansible-playbook build_infrastrucutre/install-k3s.yaml
+
+#ssh key setup, must be before the playbooks
+export SSH_KEY_PAIR=Boysens-Keys
+export SSH_KEY_PATH=${SSH_KEY_PATH:-$HOME/.ssh/id_ed25519}
+
+eval $(ssh-agent -s)
+ssh-add $SSH_KEY_PATH
+
+rm ~/.ssh/known_hosts
