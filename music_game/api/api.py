@@ -1,0 +1,129 @@
+from datetime import date
+from functools import wraps
+import json
+import os
+import uuid
+
+import pika
+import redis
+from music_game.enums import StatusCodes, SubmissionStatus
+
+RABBIT_HOST = os.environ["RABBIT_HOST"]
+RABBIT_USER = os.environ["RABBIT_USER"]
+RABBIT_PASS = os.environ["RABBIT_PASS"]
+REDIS_HOST = os.environ["REDIS_HOST"]
+
+redis_DB = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
+
+
+def handle_infra_errors(fn):
+    """Catch Redis/RabbitMQ connection errors so endpoints stay clean."""
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except redis.RedisError as err:
+            return {"message": f"Database error: {err}"}, StatusCodes.SERVICE_UNAVAILABLE
+        except pika.exceptions.AMQPError as err:
+            return {"message": f"Queue error: {err}"}, StatusCodes.SERVICE_UNAVAILABLE
+
+    return wrapper
+
+
+def send_job(job: dict):
+    creds = pika.PlainCredentials(RABBIT_USER, RABBIT_PASS)
+    params = pika.ConnectionParameters(host=RABBIT_HOST, credentials=creds, heartbeat=30)
+    conn = pika.BlockingConnection(params)
+    try:
+        ch = conn.channel()
+        ch.queue_declare(queue="jobs", durable=False)
+        ch.basic_publish(
+            exchange="",
+            routing_key="jobs",
+            body=json.dumps(job).encode("utf-8"),
+        )
+    finally:
+        if conn.is_open:
+            conn.close()
+
+
+@handle_infra_errors
+def get_questions():
+    """GET /questions"""
+    today = date.today().isoformat()
+    pipe = redis_DB.pipeline()
+    for i in range(1, 6):
+        pipe.hgetall(f"question:{today}:{i}")
+    questions = pipe.execute()
+
+    if not any(questions):
+        return {"message": "No questions found for today"}, StatusCodes.NOT_FOUND
+
+    result = {"date": today}
+    for i, q in enumerate(questions, start=1):
+        if "question" not in q or "question_category" not in q:
+            return {"message": f"Question {i} is missing or incomplete"}, StatusCodes.NOT_FOUND
+        result[f"question_{i}"] = q["question"]
+        result[f"question_category_{i}"] = q["question_category"]
+
+    return result, StatusCodes.OK
+
+
+@handle_infra_errors
+def create_submission(body):
+    """POST /submissions"""
+    if not isinstance(body, dict):
+        return {"message": "Request body must be a JSON object"}, StatusCodes.BAD_REQUEST
+
+    required = ["player", "questions_category", "user_answer"]
+    missing = [f for f in required if not str(body.get(f, "")).strip()]
+    if missing:
+        return {"message": f"Missing required fields: {', '.join(missing)}"}, StatusCodes.BAD_REQUEST
+
+    sub_id = str(uuid.uuid4())[:8]
+    submission = {
+        "submission_id": sub_id,
+        "date": date.today().isoformat(),
+        "player": str(body["player"]).strip(),
+        "questions_category": str(body["questions_category"]).strip(),
+        "user_answer": str(body["user_answer"]).strip(),
+        "status": SubmissionStatus.QUEUED,
+    }
+
+    sub_key = f"submission:{sub_id}"
+    redis_DB.hset(sub_key, mapping=submission)
+
+    try:
+        send_job(submission)
+    except Exception:
+        redis_DB.delete(sub_key)  # Roll back ghost entry if RabbitMQ fails
+        raise
+
+    return submission, StatusCodes.ACCEPTED
+
+
+@handle_infra_errors
+def get_submission(submission_id):
+    """GET /submissions/{submission_id}"""
+    cleaned_id = str(submission_id or "").strip()
+    sub = redis_DB.hgetall(f"submission:{cleaned_id}")
+    if not sub:
+        return {"message": "Submission not found"}, StatusCodes.NOT_FOUND
+
+    return sub, StatusCodes.OK
+
+
+@handle_infra_errors
+def get_leaderboard(date_param=None, **kwargs):
+    """GET /leaderboard?date=2026-12-02"""
+    target_date = kwargs.get("date") or date_param or date.today().isoformat()
+    try:
+        date.fromisoformat(target_date)
+    except ValueError:
+        return {"message": "Invalid date format, expected YYYY-MM-DD"}, StatusCodes.BAD_REQUEST
+
+    rows = redis_DB.zrevrange(f"leaderboard:{target_date}", 0, 9, withscores=True)
+    return {
+        "date": target_date,
+        "leaderboard": [{"player": player, "score": int(score)} for player, score in rows],
+    }, StatusCodes.OK
