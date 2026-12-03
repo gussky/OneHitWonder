@@ -12,8 +12,9 @@
      router_name: k3s-router
      cidr: 192.168.100.0/24
      bastion_vm_name: bastion-vm
-     stateful_worker_vm_name: stateful-worker-vm
-     stateless_worker_vm_name: stateless-worker-vm
+     worker_vm_names:
+       - worker-vm-1
+       - worker-vm-2
      load_generator_name: load-generator-vm
      vm_image: Ubuntu-22.04-jammy
      vm_default_user: ubuntu
@@ -116,12 +117,12 @@
         wait: yes
       register: bastion_fip
 
-    # Launch worker VM (no public IP)
-    - name: Launch stateful worker VM
+    # Launch worker VMs (no public IP)
+    - name: Launch worker VMs
       openstack.cloud.server:
         cloud: "{{ cloud_name }}"
         state: present
-        name: "{{ stateful_worker_vm_name }}"
+        name: "{{ item }}"
         image: "{{ vm_image }}"
         flavor: "{{ vm_flavor_16gb_ram }}"
         key_name: "{{ vm_key_name }}"
@@ -130,23 +131,8 @@
         wait: yes
         timeout: 300
         auto_ip: false #allocates public IP 
-      register: stateful_worker_vm
-      
-    # Launch worker VM (no public IP)
-    - name: Launch stateless worker VM
-      openstack.cloud.server:
-        cloud: "{{ cloud_name }}"
-        state: present
-        name: "{{ stateless_worker_vm_name }}"
-        image: "{{ vm_image }}"
-        flavor: "{{ vm_flavor_16gb_ram }}"
-        key_name: "{{ vm_key_name }}"
-        network: "{{ private_net_name }}"
-        security_groups: ["{{ k3s_secgroup }}"]
-        wait: yes
-        timeout: 300
-        auto_ip: false #allocates public IP 
-      register: stateless_worker_vm
+      loop: "{{ worker_vm_names }}"
+      register: worker_vms
 
     # Launch load generator VM (no public IP)
     - name: Launch load generator VM
@@ -219,7 +205,7 @@
           {{ load_generator_fip.floating_ip.floating_ip_address }} ansible_user={{ vm_default_user }} ansible_ssh_private_key_file={{ ssh_private_key_path }} ansible_ssh_common_args='-o StrictHostKeyChecking=accept-new'
           
           [workers]
-          {% for vm in [stateless_worker_vm_name, stateful_worker_vm_name] %}
+          {% for vm in worker_vm_names %}
           {{ vm }} ansible_host={{ vm }} ansible_user={{ vm_default_user }} ansible_ssh_private_key_file={{ ssh_private_key_path }} ansible_ssh_common_args='-o ProxyCommand="ssh -W %h:%p -i {{ ssh_private_key_path }} -o StrictHostKeyChecking=accept-new {{ vm_default_user }}@{{ bastion_fip.floating_ip.floating_ip_address }}" -o UserKnownHostsFile=/dev/null -o StrictHostKeyChecking=no'
           {% endfor %}
           
