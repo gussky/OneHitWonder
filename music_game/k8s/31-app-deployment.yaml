@@ -14,20 +14,20 @@ spec:
         app: app
     spec:
       nodeSelector:
-        node-role: stateless
+        node-role: worker
       imagePullSecrets:
-      - name: gitlab-registry-credentials
+        - name: gitlab-registry-credentials
       containers:
-      - name: app
-        image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/app:b767883c
-        imagePullPolicy: Always
-        envFrom:
-        - configMapRef:
-            name: env
-        -  secretRef:
-            name: app-secrets
-        ports:
-        - containerPort: 5000         # Flask listens on 5000 (my_server.py)
+        - name: app
+          image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/app:b767883c
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef:
+                name: env
+            - secretRef:
+                name: app-secrets
+          ports:
+            - containerPort: 5000 # Flask listens on 5000 (my_server.py)
 
 ---
 apiVersion: v1
@@ -39,6 +39,6 @@ spec:
   selector:
     app: app
   ports:
-  - name: http
-    port: 5000
-    targetPort: 5000
+    - name: http
+      port: 5000
+      targetPort: 5000

@@ -14,7 +14,7 @@ spec:
         app: worker
     spec:
       nodeSelector:
-        node-role: stateless
+        node-role: worker
       imagePullSecrets:
         - name: gitlab-registry-credentials
       containers:
