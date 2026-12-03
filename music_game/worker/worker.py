@@ -2,7 +2,7 @@ import os, json, time, sys
 import pika
 import redis
 
-from enums import Keys, SubmissionStatus, Categories
+from enums import Fields, SubmissionStatus, Categories
 
 class Worker:
     def __init__(self, redis_client):
