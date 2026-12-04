@@ -1,7 +1,7 @@
 import os, json, time, sys
 import pika
 import redis
-
+import random
 from enums import Fields, SubmissionStatus, Categories
 
 class Worker:
@@ -43,7 +43,7 @@ class Worker:
     def calcScore(self, job, song):
         """Return 0-100, where a rarer answer scores higher"""
         # TODO
-        return 50
+        return random.randint(0,100)
 
     def updateScore(self, job, song, score):
         """Save the score and status "scored" on the submission, and update the leaderboard."""
