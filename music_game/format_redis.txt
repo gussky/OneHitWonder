@@ -23,8 +23,8 @@ Key: question:2026-12-02
   "submission_id": "a1b2c3d4",
   "date": "2026-12-02",
   "player": "gustav",
-  "artist": "Melker",
-  "title": "Melker sjunger låtar",
+  "question": 3,
+  "answer": "Melker sjunger låtar",
   "song_key": "song:2026-12-02:melker:melker_sjunger_latar",
   "status": "scored",
   "score": 85

@@ -26,8 +26,9 @@ class Worker:
 
     def getCachedAnswer(self, job):
         """Return the song from Redis, or None if it isn't cached."""
-        # TODO
-        raise NotImplementedError
+        answer = job[Fields.ANSWER].strip().lower().replace(" ", "_")
+        key = f"{Fields.SONG.value}:{job[Fields.DATE]}:{answer}"
+        return self.redis.hgetall(key) or None
 
     def getNotCachedAnswer(self, job):
         """Look the song up on Deezer and cache it. Return None if it doesn't exist."""
@@ -37,10 +38,7 @@ class Worker:
     def matchesQuestion(self, job, song):
         """Return True if the song fits the question's category."""
         # TODO
-        pass
-
-        # TODO
-        raise NotImplementedError
+        return True
 
     def calcScore(self, job, song):
         """Return 0-100, where a rarer answer scores higher."""

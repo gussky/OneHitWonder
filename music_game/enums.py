@@ -10,8 +10,8 @@ class Fields(str, Enum):
     SUBMISSION_ID = "submission_id"
     DATE = "date"
     PLAYER = "player"
-    CATEGORY = "questions_category"
-    ANSWER = "user_answer"
+    CATEGORY = "question_category"
+    ANSWER = "answer"
     STATUS = "status"
 
 class SubmissionStatus(str, Enum):

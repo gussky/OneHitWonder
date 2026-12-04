@@ -6,7 +6,7 @@ import uuid
 
 import pika
 import redis
-from music_game.enums import StatusCodes, SubmissionStatus
+from enums import StatusCodes, SubmissionStatus
 
 RABBIT_HOST = os.environ["RABBIT_HOST"]
 RABBIT_USER = os.environ["RABBIT_USER"]
@@ -48,8 +48,8 @@ def send_job(job: dict):
 
 
 @handle_infra_errors
-def get_questions():
-    """GET /questions"""
+def get_question():
+    """GET /question"""
     today = date.today().isoformat()
     pipe = redis_DB.pipeline()
     for i in range(1, 6):
@@ -75,18 +75,25 @@ def create_submission(body):
     if not isinstance(body, dict):
         return {"message": "Request body must be a JSON object"}, StatusCodes.BAD_REQUEST
 
-    required = ["player", "questions_category", "user_answer"]
+    required = ["player", "question", "answer"]
     missing = [f for f in required if not str(body.get(f, "")).strip()]
     if missing:
         return {"message": f"Missing required fields: {', '.join(missing)}"}, StatusCodes.BAD_REQUEST
+
+    try:
+        question = int(body["question"])
+    except (TypeError, ValueError):
+        question = 0
+    if not 1 <= question <= 5:
+        return {"message": "question must be a number from 1 to 5"}, StatusCodes.BAD_REQUEST
 
     sub_id = str(uuid.uuid4())[:8]
     submission = {
         "submission_id": sub_id,
         "date": date.today().isoformat(),
         "player": str(body["player"]).strip(),
-        "questions_category": str(body["questions_category"]).strip(),
-        "user_answer": str(body["user_answer"]).strip(),
+        "question": question,
+        "answer": str(body["answer"]).strip(),
         "status": SubmissionStatus.QUEUED,
     }
 

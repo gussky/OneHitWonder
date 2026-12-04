@@ -37,15 +37,17 @@ paths:
           application/json:
             schema:
               type: object
-              required: [player, artist, title]
+              required: [player, question, answer]
               properties:
                 player:
                   type: string
                   example: "gustav"
-                artist:
-                  type: string
-                  example: "ASAP Rocky"
-                title:
+                question:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  example: 3
+                answer:
                   type: string
                   example: "Praise the Lord"
       responses:
@@ -65,10 +67,12 @@ paths:
                   player:
                     type: string
                     example: "gustav"
-                  artist:
-                    type: string
-                    example: "ASAP Rocky"
-                  title:
+                  question:
+                    type: integer
+                    minimum: 1
+                    maximum: 5
+                    example: 3
+                  answer:
                     type: string
                     example: "Praise the Lord"
                   status:
@@ -103,10 +107,12 @@ paths:
                   player:
                     type: string
                     example: "gustav"
-                  artist:
-                    type: string
-                    example: "Melker"
-                  title:
+                  question:
+                    type: integer
+                    minimum: 1
+                    maximum: 5
+                    example: 3
+                  answer:
                     type: string
                     example: "Melker sjunger låtar"
                   song_key:
@@ -114,7 +120,7 @@ paths:
                     example: "song:2026-12-02:melker:melker_sjunger_latar"
                   status:
                     type: string
-                    enum: [queued, verified, rejected, scored]
+                    enum: [queued, processing, rejected, scored]
                     example: "scored"
                   score:
                     type: integer

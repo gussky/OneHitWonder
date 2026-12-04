@@ -4,7 +4,7 @@ RABBITMQ JOB (queue: "jobs"):
   "submission_id": "a1b2c3d4",
   "date": "2026-12-02",
   "player": "gustav",
-  "answer": "Melkers låt"
-  "questions_category": "Melker sjunger låtar"",
-  "submitted_at": 1796223103.42
+  "question": 3, // 1 to 5, see question:{date}:{question} in redis
+  "answer": "Melker sjunger låtar",
+  "status": "queued"
 }
