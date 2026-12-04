@@ -50,6 +50,8 @@ class Worker:
         # TODO
         key = f"{Fields.SUBMISSION.value}:{job[Fields.SUBMISSION_ID.value]}"
         self.redis.hset(key, mapping={"status": SubmissionStatus.SCORED.value, "score":score})
+        self.redis.zincrby(f"{Fields.LEADERBOARD.value}:{job[Fields.DATE]}", score, job[Fields.PLAYER])
+        self.redis.zadd(f"{Fields.ANSWERS.value}:{job[Fields.DATE]}:{job[Fields.QUESTION]}", {job[Fields.ANSWER]: score})
 
     def on_msg(self, ch, method, properties, body):
         try:

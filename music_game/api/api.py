@@ -134,3 +134,18 @@ def get_leaderboard(date_param=None, **kwargs):
         "date": target_date,
         "leaderboard": [{"player": player, "score": int(score)} for player, score in rows],
     }, StatusCodes.OK
+
+
+@handle_infra_errors
+def get_answers():
+    """GET /answers, a random sample of today's answers to each question"""
+    today = date.today().isoformat()
+    result = {"date": today}
+    for i in range(1, 6):
+        key = f"answers:{today}:{i}"
+        answers = redis_DB.zrandmember(key, 50)
+        scores = redis_DB.zmscore(key, answers) if answers else []
+        result[f"answers_{i}"] = [
+            {"answer": answer, "score": int(score)} for answer, score in zip(answers, scores)
+        ]
+    return result, StatusCodes.OK

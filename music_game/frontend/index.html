@@ -5,146 +5,207 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>one hit WONDER</title>
 <style>
-  /* Laid out like the back of a record sleeve: the score sits where the track length would be. */
   :root {
-    --sleeve: #f5c230;
-    --ink: #17130a;
-    --good: #14369a;
-    --bad: #9c1410;
+    color-scheme: dark;
+    --bg: #1c0b11;
+    --line: #5b2a33;
+    --text: #fff6ec;
+    --soft: #d9b9b4;
+    --yellow: #ffc82e;
+    --red: #ff5145;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
-    padding: clamp(20px, 5vw, 56px);
-    background: var(--sleeve);
-    color: var(--ink);
-    font: 17px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font: 18px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif;
   }
-  main {
-    max-width: 1080px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 260px;
-    gap: 40px 64px;
-  }
-  header { grid-column: 1 / -1; }
-  h1 {
-    margin: 0 0 12px;
-    font-size: clamp(52px, 17vw, 176px);
-    line-height: 0.85;
-    letter-spacing: -0.06em;
-  }
-  h1 span { display: block; font-size: 0.45em; line-height: 1; letter-spacing: -0.04em; margin-left: -0.02em; }
-  header p { margin: 0; max-width: 46ch; font-size: 20px; }
-  h2 { margin: 0 0 12px; font-size: 20px; }
+  h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+  ol, ul { list-style: none; }
+  h1 { font-size: 44px; line-height: 0.85; letter-spacing: -0.05em; color: var(--yellow); }
+  h1 span { display: block; font-size: 0.45em; line-height: 1.05; letter-spacing: -0.03em; color: var(--red); }
+  h2 { line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
 
-  input, button { font: inherit; color: inherit; min-height: 44px; border-radius: 0; }
+  input, button { font: inherit; min-height: 52px; border-radius: 6px; }
   input {
     width: 100%;
     min-width: 0;
-    padding: 8px 0;
-    border: 0;
-    border-bottom: 2px solid var(--ink);
-    background: none;
+    padding: 10px 16px;
+    border: 2px solid var(--soft);
+    background: var(--bg);
+    color: var(--text);
   }
-  input::placeholder { color: var(--ink); opacity: 0.65; }
+  input::placeholder { color: var(--soft); opacity: 1; }
   button {
-    padding: 8px 18px;
-    border: 2px solid var(--ink);
-    background: var(--ink);
-    color: var(--sleeve);
+    padding: 10px 26px;
+    border: 0;
+    background: var(--yellow);
+    color: var(--bg);
     font-weight: 700;
+    white-space: nowrap;
     cursor: pointer;
   }
-  button:hover { background: none; color: var(--ink); }
-  button:disabled { opacity: 0.5; cursor: default; background: var(--ink); color: var(--sleeve); }
-  :focus-visible { outline: 3px solid var(--good); outline-offset: 3px; }
+  button:hover { background: var(--text); }
+  button:disabled, input:disabled { opacity: 0.6; cursor: default; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-  .player { max-width: 320px; margin-bottom: 28px; }
-  .player label { font-weight: 700; }
-
-  ol { list-style: none; margin: 0; padding: 0; }
-  .track {
-    display: grid;
-    grid-template-columns: 36px minmax(0, 1fr) 72px;
-    padding: 20px 0;
-    border-top: 2px solid var(--ink);
-  }
-  .track label { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
-  .number, .score { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .score { text-align: right; }
-  .answer { display: flex; gap: 16px; margin-top: 6px; }
-  .status { margin: 6px 0 0; }
-  .status:empty { display: none; }
-  .good { color: var(--good); }
-  .bad { color: var(--bad); }
-  .total {
+  /* The venue: text on stage, crowd in front of it */
+  #venue {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: clamp(20px, 5vh, 48px) 20px calc(var(--crowd) + 24px);
     display: flex;
-    justify-content: space-between;
-    margin: 0;
-    padding: 16px 0;
-    border-top: 2px solid var(--ink);
-    font-size: 20px;
-    font-weight: 700;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    --crowd: clamp(170px, 32vh, 320px);
   }
+  #crowd { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  #venue section { margin: auto 0; width: 100%; max-width: 760px; }
+  #venue h2 { font-size: clamp(30px, 5.5vw, 54px); }
+  #venue[data-screen="start"] h1 { font-size: clamp(60px, 15vw, 168px); margin-top: 3vh; }
+  form { display: flex; gap: 12px; max-width: 560px; margin: 28px auto 0; }
+  .intro { max-width: 40ch; margin: 24px auto 0; font-size: 20px; }
+  .progress { margin: 28px 0 12px; color: var(--yellow); font-weight: 700; }
+  .status { min-height: 1.45em; margin-top: 14px; }
+  .bad { color: var(--red); font-weight: 700; }
 
-  .scores li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
-  .scores span:first-child { overflow-wrap: anywhere; min-width: 0; }
-  .scores span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
-  [hidden] { display: none !important; }
+  #score {
+    margin-top: 12px;
+    font-size: clamp(110px, 22vh, 200px);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+    color: var(--yellow);
+  }
+  /* Keeps its space while the score counts up, so nothing jumps */
+  #verdict { min-height: 150px; margin-top: 12px; }
+  #verdict p { margin: 10px 0 20px; font-size: 20px; }
 
-  @media (max-width: 800px) {
-    main { grid-template-columns: minmax(0, 1fr); }
-    .track { grid-template-columns: 28px minmax(0, 1fr) 44px; }
+  /* After the game */
+  #end {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: clamp(20px, 5vw, 48px) 20px 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 48px 64px;
+  }
+  #end h1, #recap { grid-column: 1 / -1; }
+  #end h2 { margin-bottom: 14px; font-size: 26px; }
+  #end-title { outline: 0; }
+  #total { font-size: clamp(96px, 16vw, 168px); font-weight: 700; line-height: 0.9; letter-spacing: -0.05em; color: var(--yellow); }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .row > :first-child { overflow-wrap: anywhere; }
+  .row > :last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .you { color: var(--yellow); font-weight: 700; }
+  .recap { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px 48px; padding: 24px 0; border-top: 3px solid var(--red); }
+  .recap h3 { font-size: 22px; line-height: 1.2; }
+  .recap .row:first-child { border-top: 0; padding-top: 2px; }
+  .tier { display: block; color: var(--soft); font-size: 16px; font-weight: 400; }
+  .none { color: var(--soft); padding-top: 9px; }
+
+  @media (max-width: 760px) {
+    #end, .recap { grid-template-columns: minmax(0, 1fr); }
+    #end { gap: 40px; }
+  }
+  @media (max-width: 480px) {
+    form { flex-direction: column; }
   }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1><span>one hit</span> WONDER</h1>
-    <p>Name a song for each question. The fewer people who pick it, the more you score.</p>
-  </header>
 
-  <section>
-    <div class="player">
-      <label for="player">Your name</label>
-      <input id="player" maxlength="30" autocomplete="nickname">
-      <p class="status bad" id="player-status" role="alert"></p>
-    </div>
-    <p id="message" role="status">Loading today's questions…</p>
-    <ol id="questions"></ol>
-    <p class="total" id="total-row" hidden><span>Total</span><span id="total">0</span></p>
+<main id="venue" data-screen="start">
+  <canvas id="crowd" aria-hidden="true"></canvas>
+  <h1><span>one hit</span> WONDER</h1>
+
+  <section id="start">
+    <p class="intro">Five questions. Answer each with a song. The fewer people who pick it, the more you score.</p>
+    <form id="start-form" hidden>
+      <label class="sr" for="player">Your name</label>
+      <input id="player" placeholder="Your name" maxlength="30" autocomplete="nickname" required>
+      <button>Start</button>
+    </form>
+    <p class="status" id="message" role="status">Loading today's questions…</p>
   </section>
 
-  <aside>
-    <h2>Today's top 10</h2>
-    <p id="no-scores">No scores yet.</p>
-    <ol class="scores" id="leaderboard"></ol>
-  </aside>
+  <section id="question" hidden>
+    <p class="progress" id="progress"></p>
+    <h2><label for="answer" id="question-text"></label></h2>
+    <form id="answer-form">
+      <input id="answer" placeholder="Artist and song" maxlength="200" autocomplete="off" required>
+      <button>Submit</button>
+    </form>
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <section id="result" hidden>
+    <p id="score" aria-hidden="true"></p>
+    <div id="verdict">
+      <div role="status">
+        <span class="sr" id="score-text"></span>
+        <h2 id="tier"></h2>
+        <p id="quote"></p>
+      </div>
+      <button id="next" hidden></button>
+    </div>
+  </section>
 </main>
 
-<template id="track">
-  <li class="track">
-    <span class="number"></span>
-    <form>
-      <label></label>
-      <div class="answer">
-        <input placeholder="Artist and song" maxlength="200" autocomplete="off" required>
-        <button>Submit</button>
-      </div>
-      <p class="status" role="status"></p>
-    </form>
-    <span class="score">–</span>
-  </li>
-</template>
+<main id="end" hidden>
+  <h1><span>one hit</span> WONDER</h1>
+  <section>
+    <h2 id="end-title" tabindex="-1"></h2>
+    <p id="total"></p>
+    <p>out of 500 points</p>
+  </section>
+  <section>
+    <h2>Today's leaderboard</h2>
+    <p class="none" id="no-scores" hidden>No scores yet.</p>
+    <ol id="leaderboard"></ol>
+  </section>
+  <section id="recap">
+    <h2>Your answers</h2>
+    <ol id="recap-list"></ol>
+  </section>
+</main>
 
 <script>
-const $ = (id) => document.getElementById(id);
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// [highest score in the tier, title, quote]
+const TIERS = [
+  [10, "Billboard Warrior", "Only the top hits"],
+  [20, "Karaoke Night Hero", "Could be worse..."],
+  [30, "Headliner Hunter", "Check out the side stages!"],
+  [40, "Shuffle Explorer", "Occasionally clicks “fans also like”"],
+  [50, "I Know Like Two Of Their Songs", "Listens past the singles"],
+  [60, "Deep Cut Dabbler", "You know what you like"],
+  [70, "Cover Version Connoisseur", "Knows the famous one isn't the original"],
+  [80, "Opening Act Appreciator", "Showed up early for the support band"],
+  [90, "SoundCloud Archaeologist", "Digs up accounts with 12 plays"],
+  [94, "Basement Show Regular", "You saw them before they had a drummer"],
+  [99, "The Band's Mom", "Only you would like this..."],
+  [100, "Underground Legend", "You are the scene, the algorithm fears you"],
+];
+const tierFor = (score) => TIERS.find(([max]) => score <= max) || TIERS.at(-1);
+
 const POLL_MS = 1000;
 const MAX_POLLS = 30;
-let total = 0;
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+let questions = [];
+let saveKey = "";
+let game = { player: "", results: [] }; // results: [{ answer, score }], one per answered question
+
+/* ---------- API ---------- */
 
 async function api(path, options) {
   const res = await fetch(path, options);
@@ -157,73 +218,6 @@ async function api(path, options) {
   return data;
 }
 
-async function loadQuestions() {
-  try {
-    const data = await api("/question");
-    for (let n = 1; data[`question_${n}`]; n++) addQuestion(n, data[`question_${n}`]);
-    $("message").hidden = true;
-    $("total-row").hidden = false;
-  } catch (err) {
-    $("message").textContent = err.status === 404
-      ? "There are no questions for today yet."
-      : "Couldn't load the questions. Reload the page to try again.";
-  }
-}
-
-function addQuestion(number, text) {
-  const track = $("track").content.cloneNode(true).firstElementChild;
-  const form = track.querySelector("form");
-  const input = track.querySelector("input");
-  const label = track.querySelector("label");
-  track.querySelector(".number").textContent = number;
-  label.textContent = text;
-  label.htmlFor = input.id = `answer-${number}`;
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    submitAnswer(track, number);
-  });
-  $("questions").append(track);
-}
-
-async function submitAnswer(track, number) {
-  const input = track.querySelector("input");
-  const button = track.querySelector("button");
-  const status = track.querySelector(".status");
-  const show = (text, type = "") => {
-    status.textContent = text;
-    status.className = `status ${type}`;
-  };
-
-  const player = $("player").value.trim();
-  $("player-status").textContent = player ? "" : "Enter your name first.";
-  if (!player) return $("player").focus();
-
-  input.disabled = button.disabled = true;
-  show("Checking your song…");
-  try {
-    const { submission_id } = await api("/submissions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ player, question: number, answer: input.value.trim() }),
-    });
-    const result = await waitForResult(submission_id);
-    if (result.status === "scored") {
-      const score = Number(result.score);
-      total += score;
-      track.querySelector(".score").textContent = score;
-      $("total").textContent = total;
-      button.hidden = true;
-      show("Scored", "good");
-      loadLeaderboard();
-      return;
-    }
-    show("That song doesn't fit the question. Try another one.", "bad");
-  } catch (err) {
-    show(err.message, "bad");
-  }
-  input.disabled = button.disabled = false;
-}
-
 // The worker scores the answer in the background, so keep asking until it's done.
 async function waitForResult(id) {
   for (let i = 0; i < MAX_POLLS; i++) {
@@ -234,32 +228,305 @@ async function waitForResult(id) {
   throw new Error("Scoring is taking too long. Try again.");
 }
 
-async function loadLeaderboard() {
+/* ---------- Game ---------- */
+
+function show(screen) {
+  for (const id of ["start", "question", "result"]) $(id).hidden = id !== screen;
+  $("venue").hidden = screen === "end";
+  $("end").hidden = screen !== "end";
+  $("venue").dataset.screen = screen;
+  scrollTo(0, 0);
+}
+
+async function load() {
   try {
-    const { leaderboard } = await api("/leaderboard");
-    $("no-scores").hidden = leaderboard.length > 0;
-    $("leaderboard").replaceChildren(...leaderboard.map(({ player, score }) => {
-      const row = document.createElement("li");
-      for (const value of [player, score]) {
-        const cell = document.createElement("span");
-        cell.textContent = value;
-        row.append(cell);
-      }
-      return row;
-    }));
-  } catch {
-    $("no-scores").hidden = false;
-    $("no-scores").textContent = "Couldn't load the scores.";
+    const data = await api("/question");
+    for (let n = 1; data[`question_${n}`]; n++) questions.push(data[`question_${n}`]);
+    saveKey = `wonder:${data.date}`;
+    game = JSON.parse(localStorage.getItem(saveKey)) || game;
+    $("message").textContent = "";
+    $("player").value = localStorage.getItem("player") || "";
+    if (game.results.length) nextQuestion();
+    else $("start-form").hidden = false;
+  } catch (err) {
+    $("message").textContent = err.status === 404
+      ? "There are no questions for today yet."
+      : "Couldn't load the questions. Reload the page to try again.";
   }
 }
 
-$("player").value = localStorage.getItem("player") || "";
-$("player").addEventListener("input", () => {
-  localStorage.setItem("player", $("player").value);
-  $("player-status").textContent = "";
+function nextQuestion() {
+  const number = game.results.length + 1;
+  crowd.setEnergy(0);
+  if (number > questions.length) return showEnd();
+  $("progress").textContent = `Question ${number} of ${questions.length}`;
+  $("question-text").textContent = questions[number - 1];
+  $("answer").value = "";
+  setStatus("");
+  show("question");
+  $("answer").focus();
+}
+
+function setStatus(text, bad = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("bad", bad);
+}
+
+async function submitAnswer() {
+  const answer = $("answer").value.trim();
+  if (!answer) return;
+  const controls = $("answer-form").querySelectorAll("input, button");
+  controls.forEach((el) => (el.disabled = true));
+  setStatus("Checking your song…");
+  let result;
+  try {
+    const { submission_id } = await api("/submissions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ player: game.player, question: game.results.length + 1, answer }),
+    });
+    result = await waitForResult(submission_id);
+  } catch (err) {
+    setStatus(err.message, true);
+  }
+  controls.forEach((el) => (el.disabled = false));
+  if (result?.status === "scored") {
+    const score = Math.round(Number(result.score));
+    game.results.push({ answer, score });
+    localStorage.setItem(saveKey, JSON.stringify(game));
+    return revealScore(score);
+  }
+  if (result) setStatus("That song doesn't fit the question. Try another one.", true);
+  $("answer").focus();
+}
+
+// The score counts up and the crowd gets more hyped along with it.
+async function revealScore(score) {
+  const [, title, quote] = tierFor(score);
+  for (const id of ["tier", "quote", "score-text"]) $(id).textContent = "";
+  $("next").hidden = true;
+  $("score").textContent = 0;
+  show("result");
+
+  const duration = reducedMotion.matches ? 0 : 700 + score * 16;
+  const start = performance.now();
+  for (let progress = 0; progress < 1; ) {
+    const now = await new Promise(requestAnimationFrame);
+    progress = duration ? Math.min(1, Math.max(0, now - start) / duration) : 1;
+    const value = score * (1 - (1 - progress) ** 2);
+    $("score").textContent = Math.round(value);
+    crowd.setEnergy(value / 100);
+  }
+
+  $("score-text").textContent = `${score} points.`;
+  $("tier").textContent = title;
+  $("quote").textContent = quote;
+  $("next").textContent = game.results.length < questions.length ? "Next question" : "See your results";
+  $("next").hidden = false;
+  $("next").focus({ preventScroll: true });
+}
+
+/* ---------- After the game ---------- */
+
+function element(tag, className, ...children) {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.append(...children);
+  return el;
+}
+
+function answerRow({ answer, score }, yours) {
+  const name = element("span", "", yours ? `${answer} (you)` : answer, element("span", "tier", tierFor(score)[1]));
+  return element("li", yours ? "row you" : "row", name, element("span", "", score));
+}
+
+// One answer per tier, so the list shows the whole range.
+function pickOthers(answers, mine) {
+  const perTier = new Map();
+  for (const other of answers) {
+    if (other.answer.toLowerCase() === mine.answer.toLowerCase()) continue;
+    const tier = tierFor(other.score);
+    if (!perTier.has(tier)) perTier.set(tier, other);
+  }
+  return [...perTier.values()];
+}
+
+async function showEnd() {
+  $("end-title").textContent = `${game.player}, you scored`;
+  $("total").textContent = game.results.reduce((sum, { score }) => sum + score, 0);
+  show("end");
+  $("end-title").focus({ preventScroll: true });
+
+  const [scores, answers] = await Promise.all([
+    api("/leaderboard").catch(() => null),
+    api("/answers").catch(() => ({})),
+  ]);
+
+  const leaderboard = scores?.leaderboard || [];
+  $("no-scores").hidden = leaderboard.length > 0;
+  if (!scores) $("no-scores").textContent = "Couldn't load the leaderboard. Reload the page to try again.";
+  $("leaderboard").replaceChildren(...leaderboard.map(({ player, score }) =>
+    element("li", player === game.player ? "row you" : "row", element("span", "", player), element("span", "", score))));
+
+  $("recap-list").replaceChildren(...game.results.map((mine, i) => {
+    const others = pickOthers(answers[`answers_${i + 1}`] || [], mine);
+    const rows = [mine, ...others].sort((a, b) => b.score - a.score).map((row) => answerRow(row, row === mine));
+    const list = element("div", "", element("ul", "", ...rows));
+    if (!others.length) list.append(element("p", "none", "No other answers yet."));
+    return element("li", "recap", element("h3", "", questions[i]), list);
+  }));
+}
+
+/* ---------- Crowd ---------- */
+
+// energy goes from 0 (standing around) to 1 (losing it)
+const crowd = (() => {
+  const canvas = $("crowd");
+  const ctx = canvas.getContext("2d");
+  const random = (n) => Math.abs(Math.sin(n * 127.1 + 11.7) * 43758.5453) % 1;
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ROWS = [ // dim colour, lit colour
+    { y: 0.42, size: 0.8, dim: [74, 26, 36], lit: [214, 48, 40] },
+    { y: 0.62, size: 1, dim: [56, 19, 28], lit: [150, 30, 32] },
+    { y: 0.86, size: 1.25, dim: [40, 13, 20], lit: [84, 18, 26] },
+  ];
+  let width = 0, height = 0, energy = 0, target = 0, last = 0, frame = 0;
+
+  function person(x, y, size, raise, color, phone, length = 6) {
+    ctx.fillStyle = ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y - size * 1.2, size * 0.3, 0, 7);
+    ctx.roundRect(x - size * 0.42, y - size * 0.82, size * 0.84, size * length, size * 0.3);
+    ctx.fill();
+    ctx.lineWidth = size * 0.2;
+    ctx.lineCap = "round";
+    for (const side of [-1, 1]) {
+      const handX = x + side * size * mix(0.45, 0.6, raise);
+      const handY = y + size * mix(0.1, -2, raise);
+      ctx.beginPath();
+      ctx.moveTo(x + side * size * 0.32, y - size * 0.62);
+      ctx.quadraticCurveTo(x + side * size * mix(0.5, 0.8, raise), y - size * 0.6, handX, handY);
+      ctx.stroke();
+      if (phone && side === 1) {
+        ctx.fillStyle = "#ffe9a8";
+        ctx.fillRect(handX - size * 0.11, handY - size * 0.3, size * 0.22, size * 0.36);
+      }
+    }
+  }
+
+  function lights(t, top) {
+    const glow = ctx.createRadialGradient(width / 2, height, 0, width / 2, height, Math.max(width * 0.6, (height - top) * 1.6));
+    glow.addColorStop(0, `rgba(255, 200, 46, ${energy * 0.75})`);
+    glow.addColorStop(0.5, `rgba(255, 60, 48, ${energy * 0.35})`);
+    glow.addColorStop(1, "rgba(255, 60, 48, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+    for (let i = 0; i < 6; i++) {
+      const x = width * (i + 0.5) / 6;
+      const swing = Math.sin(t * (0.5 + energy) + i * 1.9) * width * 0.16;
+      const beam = ctx.createLinearGradient(0, 0, 0, height);
+      const rgb = i % 2 ? "255, 200, 46" : "255, 60, 48";
+      beam.addColorStop(0, `rgba(${rgb}, ${0.04 + energy * 0.2})`);
+      beam.addColorStop(1, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(x - 4, 0);
+      ctx.lineTo(x + 4, 0);
+      ctx.lineTo(x + swing + width * 0.07, height);
+      ctx.lineTo(x + swing - width * 0.07, height);
+      ctx.fill();
+    }
+  }
+
+  function draw(t) {
+    const crowdHeight = parseFloat(getComputedStyle($("venue")).paddingBottom) - 24;
+    const top = height - crowdHeight;
+    const size = crowdHeight * 0.19;
+    ctx.clearRect(0, 0, width, height);
+    lights(t, top);
+
+    ROWS.forEach((row, r) => {
+      const s = size * row.size;
+      const gap = s * 1.25;
+      const color = `rgb(${row.dim.map((c, i) => Math.round(mix(c, row.lit[i], energy)))})`;
+      for (let i = -1; i * gap < width + gap; i++) {
+        const seed = r * 1000 + i + 2;
+        // Everyone has their own point where they put their hands up
+        const raise = Math.min(1, Math.max(0, (energy - random(seed) * 0.85) * 6));
+        const offBeat = random(seed + 0.5) * 6 * (1 - energy);
+        const jump = Math.abs(Math.sin(t * (2 + energy * 3) + offBeat + r * 0.4)) * s * (0.04 + energy * 0.65);
+        const x = i * gap + (r % 2) * gap / 2 + (random(seed + 0.2) - 0.5) * s * 0.4 + Math.sin(t + seed) * s * 0.05;
+        person(x, top + crowdHeight * row.y - jump, s, raise, color, random(seed + 0.7) < 0.12);
+      }
+      // A perfect score gets a crowd surfer
+      if (r === 1 && energy > 0.985) {
+        ctx.save();
+        ctx.translate(((t * 0.12) % 1.2 - 0.1) * width, top + crowdHeight * 0.13 + Math.sin(t * 5) * s * 0.2);
+        ctx.rotate(-Math.PI / 2 + Math.sin(t * 4) * 0.12);
+        person(0, 0, s, 0.9, "#ffc82e", false, 1.5);
+        for (const side of [-1, 1]) { // legs
+          ctx.lineWidth = s * 0.28;
+          ctx.beginPath();
+          ctx.moveTo(side * s * 0.22, s * 0.5);
+          ctx.lineTo(side * s * (0.35 + Math.sin(t * 6 + side) * 0.15), s * 1.9);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    });
+
+    if (energy > 0.9) {
+      ctx.globalAlpha = (energy - 0.9) * 10;
+      for (let i = 0; i < 140; i++) {
+        ctx.fillStyle = ["#ffc82e", "#ff5145"][i % 2];
+        const y = (random(i) + t * (0.08 + random(i + 0.3) * 0.12)) % 1;
+        const x = random(i + 0.6) * width + Math.sin(t * 2 + i) * 14;
+        ctx.fillRect(x, y * height, 7, 3 + Math.abs(Math.sin(t * 5 + i)) * 8);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function tick(now) {
+    frame = 0;
+    if (!width) return; // hidden, starts again when it gets a size
+    const seconds = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    energy = reducedMotion.matches ? target : mix(energy, target, 1 - Math.exp(-seconds * 6));
+    draw(reducedMotion.matches ? 1 : now / 1000);
+    if (!reducedMotion.matches) start();
+  }
+  function start() {
+    frame ||= requestAnimationFrame(tick);
+  }
+
+  new ResizeObserver(() => {
+    const scale = Math.min(2, devicePixelRatio);
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    ctx.scale(scale, scale);
+    if (width) draw(performance.now() / 1000);
+    start();
+  }).observe(canvas);
+
+  return { setEnergy(value) { target = value; start(); } };
+})();
+
+$("start-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  game.player = $("player").value.trim();
+  if (!game.player) return;
+  localStorage.setItem("player", game.player);
+  nextQuestion();
 });
-loadQuestions();
-loadLeaderboard();
+$("answer-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitAnswer();
+});
+$("next").addEventListener("click", nextQuestion);
+load();
 </script>
 </body>
 </html>

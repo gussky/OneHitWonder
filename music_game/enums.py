@@ -6,6 +6,7 @@ class Fields(str, Enum):
     SUBMISSION = "submission"
     SONG = "song"
     LEADERBOARD = "leaderboard"
+    ANSWERS = "answers"
     #job fields
     SUBMISSION_ID = "submission_id"
     DATE = "date"

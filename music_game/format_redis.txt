@@ -36,3 +36,9 @@ Key: question:2026-12-02
   "gustav": 85,
   "bob": 40
 }
+
+// Key: answers:2026-12-02:3  (Sorted Set) (Answers to question 3)
+{
+  "Praise the Lord": 85,
+  "Bohemian Rhapsody": 4
+}

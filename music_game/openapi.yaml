@@ -160,3 +160,29 @@ paths:
                         score:
                           type: integer
                           example: 95
+  /answers:
+    get:
+      operationId: api.get_answers
+      summary: Get a random sample of today's answers to each question
+      responses:
+        "200":
+          description: Up to 50 answers per question, as answers_1 to answers_5
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date:
+                    type: string
+                    example: "2026-12-02"
+                  answers_1:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        answer:
+                          type: string
+                          example: "Praise the Lord"
+                        score:
+                          type: integer
+                          example: 85
