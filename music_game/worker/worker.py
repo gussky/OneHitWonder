@@ -3,6 +3,7 @@ import pika
 import redis
 import random
 from enums import Fields, SubmissionStatus, Categories
+from deezerAPI import DeezerAPI
 
 class Worker:
     def __init__(self, redis_client):
@@ -24,16 +25,22 @@ class Worker:
         score = self.calcScore(job, song)
         self.updateScore(job, song, score)
 
+    def songKey(self, job):
+        answer = job[Fields.ANSWER].strip().lower().replace(" ", "_")
+        return f"{Fields.SONG.value}:{answer}"
+
     def getCachedAnswer(self, job):
         """Return the song from Redis, or None if it isn't cached."""
-        answer = job[Fields.ANSWER].strip().lower().replace(" ", "_")
-        key = f"{Fields.SONG.value}:{job[Fields.DATE]}:{answer}"
-        return self.redis.hgetall(key) or None
+        return self.redis.hgetall(self.songKey(job)) or None
 
     def getNotCachedAnswer(self, job):
         """Look the song up on ext API and cache it. Return None if it doesnt exist"""
-        # TODO
-        return {"title": job[Fields.ANSWER]}
+        song = DeezerAPI.search_song(job[Fields.ANSWER])
+        if song:
+            key = self.songKey(job)
+            self.redis.hset(key, mapping=song)
+            self.redis.expire(key, 7*24*3600) #store for 1w
+        return song
 
     def matchesQuestion(self, job, song):
         """Return True if the song fits the question's category"""
