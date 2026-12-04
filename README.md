@@ -23,7 +23,7 @@ curl -i -X POST http://129.192.69.2:30081/submissions -H 'Content-Type: applicat
 # submission doesn't exist: 404
 curl -i http://129.192.69.2:30081/submissions/nope
 
-Questions give a 404 till there's some in Redis, so add five fake ones first:
+Questions give a 404 untill there's some in Redis, so add five fake ones first:
 
 for i in 1 2 3 4 5; do
   kubectl -n wonder exec deploy/redis -- redis-cli hset "question:$(date -u +%F):$i" \

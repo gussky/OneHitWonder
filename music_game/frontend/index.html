@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>one hit WONDER</title>
+<style>
+  /* Laid out like the back of a record sleeve: the score sits where the track length would be. */
+  :root {
+    --sleeve: #f5c230;
+    --ink: #17130a;
+    --good: #14369a;
+    --bad: #9c1410;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: clamp(20px, 5vw, 56px);
+    background: var(--sleeve);
+    color: var(--ink);
+    font: 17px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 40px 64px;
+  }
+  header { grid-column: 1 / -1; }
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(52px, 17vw, 176px);
+    line-height: 0.85;
+    letter-spacing: -0.06em;
+  }
+  h1 span { display: block; font-size: 0.45em; line-height: 1; letter-spacing: -0.04em; margin-left: -0.02em; }
+  header p { margin: 0; max-width: 46ch; font-size: 20px; }
+  h2 { margin: 0 0 12px; font-size: 20px; }
+
+  input, button { font: inherit; color: inherit; min-height: 44px; border-radius: 0; }
+  input {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 2px solid var(--ink);
+    background: none;
+  }
+  input::placeholder { color: var(--ink); opacity: 0.65; }
+  button {
+    padding: 8px 18px;
+    border: 2px solid var(--ink);
+    background: var(--ink);
+    color: var(--sleeve);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background: none; color: var(--ink); }
+  button:disabled { opacity: 0.5; cursor: default; background: var(--ink); color: var(--sleeve); }
+  :focus-visible { outline: 3px solid var(--good); outline-offset: 3px; }
+
+  .player { max-width: 320px; margin-bottom: 28px; }
+  .player label { font-weight: 700; }
+
+  ol { list-style: none; margin: 0; padding: 0; }
+  .track {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 72px;
+    padding: 20px 0;
+    border-top: 2px solid var(--ink);
+  }
+  .track label { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+  .number, .score { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .score { text-align: right; }
+  .answer { display: flex; gap: 16px; margin-top: 6px; }
+  .status { margin: 6px 0 0; }
+  .status:empty { display: none; }
+  .good { color: var(--good); }
+  .bad { color: var(--bad); }
+  .total {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 16px 0;
+    border-top: 2px solid var(--ink);
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .scores li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; }
+  .scores span:first-child { overflow-wrap: anywhere; min-width: 0; }
+  .scores span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 800px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    .track { grid-template-columns: 28px minmax(0, 1fr) 44px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span>one hit</span> WONDER</h1>
+    <p>Name a song for each question. The fewer people who pick it, the more you score.</p>
+  </header>
+
+  <section>
+    <div class="player">
+      <label for="player">Your name</label>
+      <input id="player" maxlength="30" autocomplete="nickname">
+      <p class="status bad" id="player-status" role="alert"></p>
+    </div>
+    <p id="message" role="status">Loading today's questions…</p>
+    <ol id="questions"></ol>
+    <p class="total" id="total-row" hidden><span>Total</span><span id="total">0</span></p>
+  </section>
+
+  <aside>
+    <h2>Today's top 10</h2>
+    <p id="no-scores">No scores yet.</p>
+    <ol class="scores" id="leaderboard"></ol>
+  </aside>
+</main>
+
+<template id="track">
+  <li class="track">
+    <span class="number"></span>
+    <form>
+      <label></label>
+      <div class="answer">
+        <input placeholder="Artist and song" maxlength="200" autocomplete="off" required>
+        <button>Submit</button>
+      </div>
+      <p class="status" role="status"></p>
+    </form>
+    <span class="score">–</span>
+  </li>
+</template>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const POLL_MS = 1000;
+const MAX_POLLS = 30;
+let total = 0;
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.message || data.detail || "Something went wrong. Try again.");
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+async function loadQuestions() {
+  try {
+    const data = await api("/question");
+    for (let n = 1; data[`question_${n}`]; n++) addQuestion(n, data[`question_${n}`]);
+    $("message").hidden = true;
+    $("total-row").hidden = false;
+  } catch (err) {
+    $("message").textContent = err.status === 404
+      ? "There are no questions for today yet."
+      : "Couldn't load the questions. Reload the page to try again.";
+  }
+}
+
+function addQuestion(number, text) {
+  const track = $("track").content.cloneNode(true).firstElementChild;
+  const form = track.querySelector("form");
+  const input = track.querySelector("input");
+  const label = track.querySelector("label");
+  track.querySelector(".number").textContent = number;
+  label.textContent = text;
+  label.htmlFor = input.id = `answer-${number}`;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submitAnswer(track, number);
+  });
+  $("questions").append(track);
+}
+
+async function submitAnswer(track, number) {
+  const input = track.querySelector("input");
+  const button = track.querySelector("button");
+  const status = track.querySelector(".status");
+  const show = (text, type = "") => {
+    status.textContent = text;
+    status.className = `status ${type}`;
+  };
+
+  const player = $("player").value.trim();
+  $("player-status").textContent = player ? "" : "Enter your name first.";
+  if (!player) return $("player").focus();
+
+  input.disabled = button.disabled = true;
+  show("Checking your song…");
+  try {
+    const { submission_id } = await api("/submissions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ player, question: number, answer: input.value.trim() }),
+    });
+    const result = await waitForResult(submission_id);
+    if (result.status === "scored") {
+      const score = Number(result.score);
+      total += score;
+      track.querySelector(".score").textContent = score;
+      $("total").textContent = total;
+      button.hidden = true;
+      show("Scored", "good");
+      loadLeaderboard();
+      return;
+    }
+    show("That song doesn't fit the question. Try another one.", "bad");
+  } catch (err) {
+    show(err.message, "bad");
+  }
+  input.disabled = button.disabled = false;
+}
+
+// The worker scores the answer in the background, so keep asking until it's done.
+async function waitForResult(id) {
+  for (let i = 0; i < MAX_POLLS; i++) {
+    const submission = await api(`/submissions/${encodeURIComponent(id)}`);
+    if (["scored", "rejected"].includes(submission.status)) return submission;
+    await sleep(POLL_MS);
+  }
+  throw new Error("Scoring is taking too long. Try again.");
+}
+
+async function loadLeaderboard() {
+  try {
+    const { leaderboard } = await api("/leaderboard");
+    $("no-scores").hidden = leaderboard.length > 0;
+    $("leaderboard").replaceChildren(...leaderboard.map(({ player, score }) => {
+      const row = document.createElement("li");
+      for (const value of [player, score]) {
+        const cell = document.createElement("span");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      return row;
+    }));
+  } catch {
+    $("no-scores").hidden = false;
+    $("no-scores").textContent = "Couldn't load the scores.";
+  }
+}
+
+$("player").value = localStorage.getItem("player") || "";
+$("player").addEventListener("input", () => {
+  localStorage.setItem("player", $("player").value);
+  $("player-status").textContent = "";
+});
+loadQuestions();
+loadLeaderboard();
+</script>
+</body>
+</html>

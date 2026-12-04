@@ -15,9 +15,12 @@ spec:
     spec:
       nodeSelector:
         node-role: worker
+      imagePullSecrets:
+        - name: gitlab-registry-credentials
       containers:
         - name: nginx
-          image: nginx:1.27-alpine
+          image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/frontend:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 80
           volumeMounts:

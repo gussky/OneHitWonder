@@ -1,6 +1,6 @@
 openapi: "3.0.0"
 info:
-  title: "Crowd - Rarity Music Trivia API"
+  title: "Wonder - Rarity Music Trivia API"
   version: "1.0"
 paths:
   /question:

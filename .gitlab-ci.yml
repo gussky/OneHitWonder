@@ -22,9 +22,13 @@ build-music-game:
     - |
       APP_IMG="$CI_REGISTRY_IMAGE/app"
       WORKER_IMG="$CI_REGISTRY_IMAGE/worker"
+      FRONTEND_IMG="$CI_REGISTRY_IMAGE/frontend"
       docker build --pull -t "$APP_IMG:$TAG" -t "$APP_IMG:latest" -f music_game/app/Dockerfile music_game
       docker push "$APP_IMG:$TAG"
       docker push "$APP_IMG:latest"
       docker build --pull -t "$WORKER_IMG:$TAG" -t "$WORKER_IMG:latest" -f music_game/worker/Dockerfile music_game
       docker push "$WORKER_IMG:$TAG"
       docker push "$WORKER_IMG:latest"
+      docker build --pull -t "$FRONTEND_IMG:$TAG" -t "$FRONTEND_IMG:latest" -f music_game/frontend/Dockerfile music_game
+      docker push "$FRONTEND_IMG:$TAG"
+      docker push "$FRONTEND_IMG:latest"
