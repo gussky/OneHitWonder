@@ -31,24 +31,25 @@ class Worker:
         return self.redis.hgetall(key) or None
 
     def getNotCachedAnswer(self, job):
-        """Look the song up on Deezer and cache it. Return None if it doesn't exist."""
+        """Look the song up on ext API and cache it. Return None if it doesnt exist"""
         # TODO
-        raise NotImplementedError
+        return {"title": job[Fields.ANSWER]}
 
     def matchesQuestion(self, job, song):
-        """Return True if the song fits the question's category."""
+        """Return True if the song fits the question's category"""
         # TODO
         return True
 
     def calcScore(self, job, song):
-        """Return 0-100, where a rarer answer scores higher."""
+        """Return 0-100, where a rarer answer scores higher"""
         # TODO
-        raise NotImplementedError
+        return 50
 
     def updateScore(self, job, song, score):
         """Save the score and status "scored" on the submission, and update the leaderboard."""
         # TODO
-        raise NotImplementedError
+        key = f"{Fields.SUBMISSION.value}:{job[Fields.SUBMISSION_ID.value]}"
+        self.redis.hset(key, mapping={"status": SubmissionStatus.SCORED.value, "score":score})
 
     def on_msg(self, ch, method, properties, body):
         try:
