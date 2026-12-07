@@ -1,10 +1,15 @@
 REDIS:
 
-Key: question:2026-12-02
+Key: question:2026-12-02:3   (question 1-5)
 {
-  "date": "2026-12-02",
-  "question": "Category: A Swedish song with a name in the title",
-  "total_submissions": 120
+  "question": "A song released in 1975",
+  "question_category": "release_year",  // see Categories in enums.py
+  "question_value": "1975"               // year / keyword / artist / album to match, empty = any song
+}
+
+// Key: mentions:2026-12-02:3  (Hash) track_id -> how many players answered that song
+{
+  "1109731": 3
 }
 
 // Key: song:2026-12-02:melker:melker_sjunger_latar

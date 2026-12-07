@@ -7,11 +7,13 @@ class Fields(str, Enum):
     SONG = "song"
     LEADERBOARD = "leaderboard"
     ANSWERS = "answers"
+    MENTIONS = "mentions"
     #job fields
     SUBMISSION_ID = "submission_id"
     DATE = "date"
     PLAYER = "player"
     CATEGORY = "question_category"
+    QUESTION_VALUE = "question_value"
     ANSWER = "answer"
     STATUS = "status"
 
