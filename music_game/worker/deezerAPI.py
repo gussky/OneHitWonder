@@ -1,4 +1,5 @@
 import requests
+from textutil import contains_words, title_matches
 
 BASE_URL = "https://api.deezer.com"
 
@@ -6,17 +7,32 @@ BASE_URL = "https://api.deezer.com"
 class DeezerAPI:
 
     @staticmethod
-    def search_song(text, artist=None):
+    def search_song(text, artist=None, album=None):
         """Return the best matching track as a flat dict, or None if nothing matches.
 
-        If artist is given, the search is restricted to that artist (Deezer advanced search).
-        
+        The first hit with a matching title (and artist/album, if given) is preferred.
+        (Deezer's artist:/album: search filters are unreliable, and the top hit is often
+        a cover, compilation or reissue.)
+
         Raises RequestException if Deezer can't be reached.
         """
-        query = f'artist:"{artist}" track:"{text}"' if artist else text
-        res = requests.get(f"{BASE_URL}/search", params={"q": query, "limit": 1}, timeout=5)
-        res.raise_for_status()
-        hits = res.json().get("data") or []
+        def wanted(hit):
+            return title_matches(text, hit["title"]) \
+                and (not artist or contains_words(hit["artist"]["name"], artist)) \
+                and (not album or contains_words(hit["album"]["title"], album))
+
+        # also try with the artist/album in the query, for songs that are hard to find by title alone
+        queries = [text] + ([f"{text} {artist or album}"] if artist or album else [])
+        hits = []
+        for query in queries:
+            res = requests.get(f"{BASE_URL}/search", params={"q": query, "limit": 25}, timeout=5)
+            res.raise_for_status()
+            found = res.json().get("data") or []
+            hits = hits or found
+            matching = [h for h in found if wanted(h)]
+            if matching:
+                hits = matching
+                break
         if not hits:
             return None
 

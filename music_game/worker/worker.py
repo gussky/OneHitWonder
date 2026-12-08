@@ -4,10 +4,9 @@ import redis
 from enums import Fields, SubmissionStatus, Categories
 from deezerAPI import DeezerAPI
 from musicBrainzAPI import MusicBrainzAPI
-from textutil import normalize
+from textutil import normalize, contains_words, title_matches
 
 SONG_TTL = 7 * 24 * 3600  # cache songs for 1 week
-FALLBACK_TTL = 10 * 60    # only 10 min if MusicBrainz failed, so the year gets looked up again
 MAX_RANK = 1_000_000      # Deezer rank is roughly 0..1M, higher = more popular
 
 
@@ -24,6 +23,8 @@ class Worker:
         song = self.getCachedAnswer(job, question)
         if song is None:
             song = self.getNotCachedAnswer(job, question)
+        if song is not None and question.get(Fields.CATEGORY.value) == Categories.RELEASE_YEAR.value:
+            self.confirmYear(job, question, song)
 
         if song is None or not self.matchesQuestion(job, question, song):
             self.redis.hset(key, Fields.STATUS.value, SubmissionStatus.REJECTED.value)
@@ -33,22 +34,25 @@ class Worker:
         self.updateScore(job, song, score)
 
     def getQuestion(self, job):
-        """The question hash: question, question_category and (optionally) question_value,
+        """The question hash: question, question_category (optionally) question_value,
         e.g. the year for release_year or the artist for by_artist."""
         return self.redis.hgetall(f"{Fields.QUESTION.value}:{job[Fields.DATE]}:{job[Fields.QUESTION]}")
 
-    def searchArtist(self, question):
-        """Restrict the Deezer search to the asked-for artist on by_artist questions."""
-        if question.get(Fields.CATEGORY.value) == Categories.BY_ARTIST.value:
-            return question.get(Fields.QUESTION_VALUE.value) or None
-        return None
+    def searchFilters(self, question):
+        """Restrict the Deezer search to the asked-for artist/album on by_artist/by_album questions."""
+        value = question.get(Fields.QUESTION_VALUE.value) or None
+        match question.get(Fields.CATEGORY.value):
+            case Categories.BY_ARTIST.value:
+                return {"artist": value}
+            case Categories.BY_ALBUM.value:
+                return {"album": value}
+        return {}
 
     def songKey(self, job, question):
         answer = normalize(job[Fields.ANSWER]).replace(" ", "_")
-        artist = self.searchArtist(question)
-        if artist:
-            return f"{Fields.SONG.value}:{normalize(artist).replace(' ', '_')}:{answer}"
-        return f"{Fields.SONG.value}:{answer}"
+        # a song searched within an artist/album can differ from the plain search, so cache separately
+        prefix = "".join(f"{k}={normalize(v).replace(' ', '_')}:" for k, v in self.searchFilters(question).items() if v)
+        return f"{Fields.SONG.value}:{prefix}{answer}"
 
     def getCachedAnswer(self, job, question):
         """Return the song from Redis, or None if it isn't cached."""
@@ -62,16 +66,29 @@ class Worker:
 
     def getNotCachedAnswer(self, job, question):
         """Look the song up on ext API and cache it. Return None if it doesnt exist"""
-        song = DeezerAPI.search_song(job[Fields.ANSWER], artist=self.searchArtist(question))
+        song = DeezerAPI.search_song(job[Fields.ANSWER], **self.searchFilters(question))
         # Deezer search is fuzzy, so make sure it found the song the player meant
-        if song and not self.titleMatches(job[Fields.ANSWER], song["title"]):
+        if song and not title_matches(job[Fields.ANSWER], song["title"]):
             song = None
         if song:
-            song["year"], confirmed = self.originalYear(song)
+            song["year_confirmed"] = 0  # Deezer's year, see confirmYear
             key = self.songKey(job, question)
             self.redis.hset(key, mapping=song)
-            self.redis.expire(key, SONG_TTL if confirmed else FALLBACK_TTL)
+            self.redis.expire(key, SONG_TTL)
         return song
+
+    def confirmYear(self, job, question, song):
+        """Swap Deezer's year for the original release year from MusicBrainz, once per cached song.
+
+        Only done on release_year questions since MusicBrainz is slow (1 request/s).
+        If MusicBrainz is down the Deezer year is used and it is tried again next time."""
+        if str(song.get("year_confirmed")) == "1":
+            return
+        year, confirmed = self.originalYear(song)
+        song["year"] = year
+        if confirmed:
+            song["year_confirmed"] = 1
+            self.redis.hset(self.songKey(job, question), mapping={"year": year, "year_confirmed": 1})
 
     @staticmethod
     def originalYear(song):
@@ -87,11 +104,6 @@ class Worker:
             return year, True
         return song["year"], True
 
-    @staticmethod
-    def titleMatches(answer, title):
-        answer, title = normalize(answer), normalize(title)
-        return bool(answer) and bool(title) and (answer in title or title in answer)
-
     def matchesQuestion(self, job, question, song):
         """Return True if the song fits the question's category"""
         category = question.get(Fields.CATEGORY.value)
@@ -106,9 +118,9 @@ class Worker:
             case Categories.KEYWORD_IN_TITLE.value:
                 return normalize(value) in normalize(song["title"])
             case Categories.BY_ARTIST.value:
-                return normalize(value) == normalize(song["artist"])
+                return contains_words(song["artist"], value)
             case Categories.BY_ALBUM.value:
-                return normalize(value) == normalize(song["album"])
+                return contains_words(song["album"], value)
             case Categories.BY_SONG_TITLE.value:
                 return True
             case _:
