@@ -79,8 +79,7 @@ class Worker:
     def fetchDeezerRank(song):
         """Best-effort Deezer rank lookup for obscurity scoring; 0 if unavailable."""
         try:
-            deezer = DeezerAPI.search_song(song["title"], artist=song["artist"], need_year=False)
-            return int(deezer["rank"]) if deezer else 0
+            return DeezerAPI.get_rank(song["title"], artist=song["artist"])
         except Exception as e:
             print(f"Deezer rank lookup failed: {e!r}", file=sys.stderr, flush=True)
             return 0
