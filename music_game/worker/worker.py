@@ -114,14 +114,15 @@ class Worker:
             obscurity = 50.0  # neutral fallback if Deezer has no rank data
         else:
             rank = min(raw_rank, MAX_RANK)
-            obscurity = 100 * (1 - math.sqrt(rank / MAX_RANK))
+            obscurity = 100 * (1 - (rank / MAX_RANK) ** 1.8)
 
         mentions = self.redis.hincrby(
             f"{Fields.MENTIONS.value}:{job[Fields.DATE]}:{job[Fields.QUESTION]}", song["track_id"], 1
         )
-        uniqueness = 100 / math.sqrt(mentions)
+        uniqueness = 100 / (1 + math.log(mentions))
+        base = 0.88 * obscurity + 0.12 * uniqueness
 
-        return round(0.8 * obscurity + 0.2 * uniqueness)
+        return round(min(100, 1.02 * base + (8 if mentions == 1 else 0)))
 
     def updateScore(self, job, song, score):
         """Save the score and status "scored" on the submission, and update the leaderboard."""
