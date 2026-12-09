@@ -116,19 +116,20 @@ class Worker:
                 return True
 
     def calcScore(self, job, song):
-        """Return 0-100, where a rarer answer scores higher.
-
-        Half comes from how obscure the song is on Deezer, half from how few
-        players have given the same song to this question today."""
-        rank = max(0, min(int(song["rank"]), MAX_RANK))
-        obscurity = 100 * (1 - math.log10(rank + 1) / math.log10(MAX_RANK + 1))
+        """Return 0-100, where a rarer answer scores higher."""
+        raw_rank = int(song["rank"])
+        if raw_rank <= 0:
+            obscurity = 50.0  # neutral fallback if Deezer has no rank data
+        else:
+            rank = min(raw_rank, MAX_RANK)
+            obscurity = 100 * (1 - math.sqrt(rank / MAX_RANK))
 
         mentions = self.redis.hincrby(
             f"{Fields.MENTIONS.value}:{job[Fields.DATE]}:{job[Fields.QUESTION]}", song["track_id"], 1
         )
-        uniqueness = 100 / mentions
+        uniqueness = 100 / math.sqrt(mentions)
 
-        return round(0.5 * obscurity + 0.5 * uniqueness)
+        return round(0.8 * obscurity + 0.2 * uniqueness)
 
     def updateScore(self, job, song, score):
         """Save the score and status "scored" on the submission, and update the leaderboard."""

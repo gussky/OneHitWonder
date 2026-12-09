@@ -1,0 +1,82 @@
+[
+  {
+    "question": "A song released in 1975",
+    "question_category": "release_year",
+    "question_value": "1975"
+  },
+  {
+    "question": "A song released in 1984",
+    "question_category": "release_year",
+    "question_value": "1984"
+  },
+  {
+    "question": "A song released in 1999",
+    "question_category": "release_year",
+    "question_value": "1999"
+  },
+  {
+    "question": "A song released in 2010",
+    "question_category": "release_year",
+    "question_value": "2010"
+  },
+  {
+    "question": "A song with 'love' in the title",
+    "question_category": "keyword_in_title",
+    "question_value": "love"
+  },
+  {
+    "question": "A song with 'night' in the title",
+    "question_category": "keyword_in_title",
+    "question_value": "night"
+  },
+  {
+    "question": "A song with 'time' in the title",
+    "question_category": "keyword_in_title",
+    "question_value": "time"
+  },
+  {
+    "question": "A song with 'fire' in the title",
+    "question_category": "keyword_in_title",
+    "question_value": "fire"
+  },
+  {
+    "question": "A song by ABBA",
+    "question_category": "by_artist",
+    "question_value": "ABBA"
+  },
+  {
+    "question": "A song by Queen",
+    "question_category": "by_artist",
+    "question_value": "Queen"
+  },
+  {
+    "question": "A song by Daft Punk",
+    "question_category": "by_artist",
+    "question_value": "Daft Punk"
+  },
+  {
+    "question": "A song by Taylor Swift",
+    "question_category": "by_artist",
+    "question_value": "Taylor Swift"
+  },
+  {
+    "question": "A song from the album Thriller",
+    "question_category": "by_album",
+    "question_value": "Thriller"
+  },
+  {
+    "question": "A song from the album Abbey Road",
+    "question_category": "by_album",
+    "question_value": "Abbey Road"
+  },
+  {
+    "question": "A song from the album Rumours",
+    "question_category": "by_album",
+    "question_value": "Rumours"
+  },
+  {
+    "question": "Any obscure song you know",
+    "question_category": "song_title",
+    "question_value": ""
+  }
+]

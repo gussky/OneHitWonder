@@ -2,6 +2,8 @@ from datetime import date
 from functools import wraps
 import json
 import os
+from pathlib import Path
+import random
 import uuid
 
 import pika
@@ -14,6 +16,34 @@ RABBIT_PASS = os.environ["RABBIT_PASS"]
 REDIS_HOST = os.environ["REDIS_HOST"]
 
 redis_DB = redis.Redis(host=REDIS_HOST, port=6379, decode_responses=True)
+
+_QUESTIONS_PATH = Path(__file__).resolve().parent / "questions.json"
+
+
+def _load_question_bank():
+    with _QUESTIONS_PATH.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def ensure_questions_for_date(target_date: str):
+    """Seed 5 questions in Redis for target_date if none exist yet."""
+    bank = _load_question_bank()
+    if len(bank) < 5:
+        return []
+
+    chosen = random.Random(target_date).sample(bank, 5)
+    pipe = redis_DB.pipeline()
+    for i, q in enumerate(chosen, start=1):
+        pipe.hset(
+            f"question:{target_date}:{i}",
+            mapping={
+                "question": q["question"],
+                "question_category": q["question_category"],
+                "question_value": q.get("question_value", ""),
+            },
+        )
+    pipe.execute()
+    return chosen
 
 
 def handle_infra_errors(fn):
@@ -57,6 +87,9 @@ def get_question():
     questions = pipe.execute()
 
     if not any(questions):
+        questions = ensure_questions_for_date(today)
+
+    if not any(questions):
         return {"message": "No questions found for today"}, StatusCodes.NOT_FOUND
 
     result = {"date": today}
@@ -87,10 +120,14 @@ def create_submission(body):
     if not 1 <= question <= 5:
         return {"message": "question must be a number from 1 to 5"}, StatusCodes.BAD_REQUEST
 
+    today = date.today().isoformat()
+    if not redis_DB.exists(f"question:{today}:{question}"):
+        ensure_questions_for_date(today)
+
     sub_id = str(uuid.uuid4())[:8]
     submission = {
         "submission_id": sub_id,
-        "date": date.today().isoformat(),
+        "date": today,
         "player": str(body["player"]).strip(),
         "question": question,
         "answer": str(body["answer"]).strip(),
@@ -103,7 +140,7 @@ def create_submission(body):
     try:
         send_job(submission)
     except Exception:
-        redis_DB.delete(sub_key)  # Roll back ghost entry if RabbitMQ fails
+        redis_DB.delete(sub_key)
         raise
 
     return submission, StatusCodes.ACCEPTED

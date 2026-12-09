@@ -10,7 +10,7 @@ COPY app/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the rest of your application code
-COPY api/api.py openapi.yaml enums.py app/app.py ./
+COPY api/api.py openapi.yaml enums.py app/app.py questions.json ./
 
 # Expose a port (adjust if your server binds a different one)
 EXPOSE 5000
