@@ -9,24 +9,47 @@ paths:
       summary: Get the active music question
       responses:
         "200":
-          description: Active question
+          description: Active questions for today (question_1..5 and question_category_1..5)
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  category:
-                    type: string
-                    example: "title"
                   date:
                     type: string
-                    example: "2026-12-02"
-                  question:
+                    example: "2026-12-09"
+                  question_1:
                     type: string
-                    example: "A Swedish song with a name in the title"
-                  total_submissions:
-                    type: integer
-                    example: 120
+                    example: "A song released in 1975"
+                  question_category_1:
+                    type: string
+                    example: "release_year"
+                  question_2:
+                    type: string
+                    example: "A song with 'love' in the title"
+                  question_category_2:
+                    type: string
+                    example: "keyword_in_title"
+                  question_3:
+                    type: string
+                    example: "A song by ABBA"
+                  question_category_3:
+                    type: string
+                    example: "by_artist"
+                  question_4:
+                    type: string
+                    example: "A song from the album Thriller"
+                  question_category_4:
+                    type: string
+                    example: "by_album"
+                  question_5:
+                    type: string
+                    example: "Any obscure song you know"
+                  question_category_5:
+                    type: string
+                    example: "song_title"
+        "404":
+          description: No questions found for today
   /submissions:
     post:
       operationId: api.create_submission
@@ -115,9 +138,9 @@ paths:
                   answer:
                     type: string
                     example: "Melker sjunger låtar"
-                  song_key:
+                  song:
                     type: string
-                    example: "song:2026-12-02:melker:melker_sjunger_latar"
+                    example: "My Name Is - Eminem"
                   status:
                     type: string
                     enum: [queued, processing, rejected, scored]
