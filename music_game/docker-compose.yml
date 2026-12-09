@@ -1,5 +1,5 @@
 # Local dev stack: docker compose up --build
-# Frontend + API on http://localhost:8080, API directly on http://localhost:5000,
+# Frontend + API on http://localhost:8080, API directly on http://localhost:5001,
 # RabbitMQ UI on http://localhost:15672 (guest/guest)
 x-env: &env
   RABBIT_HOST: rabbitmq
@@ -23,14 +23,17 @@ services:
   app:
     build: { context: ., dockerfile: app/Dockerfile }
     environment: *env
-    ports: ["5000:5000"]
+    ports: ["5001:5000"]
     depends_on:
       redis: { condition: service_started }
       rabbitmq: { condition: service_healthy }
 
   worker:
     build: { context: ., dockerfile: worker/Dockerfile }
-    environment: *env
+    environment:
+      <<: *env
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
     depends_on:
       redis: { condition: service_started }
       rabbitmq: { condition: service_healthy }

@@ -10,3 +10,4 @@ kubeconfig*
 inventory.ini
 .vault_pass*
 *.retry
+.env
