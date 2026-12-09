@@ -2,6 +2,7 @@ import requests
 from textutil import contains_words, title_matches
 
 BASE_URL = "https://api.deezer.com"
+_session = requests.Session()
 
 
 class DeezerAPI:
@@ -25,7 +26,7 @@ class DeezerAPI:
         queries = [text] + ([f"{text} {artist or album}"] if artist or album else [])
         hits = []
         for query in queries:
-            res = requests.get(f"{BASE_URL}/search", params={"q": query, "limit": 25}, timeout=5)
+            res = _session.get(f"{BASE_URL}/search", params={"q": query, "limit": 25}, timeout=5)
             res.raise_for_status()
             found = res.json().get("data") or []
             hits = hits or found
@@ -37,7 +38,7 @@ class DeezerAPI:
             return None
 
         #search doesnt include the release date so get the full track
-        track = requests.get(f"{BASE_URL}/track/{hits[0]['id']}", timeout=5).json()
+        track = _session.get(f"{BASE_URL}/track/{hits[0]['id']}", timeout=5).json()
         if "error" in track:
             return None
 

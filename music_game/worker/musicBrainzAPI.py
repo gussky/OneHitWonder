@@ -7,6 +7,8 @@ BASE_URL = "https://musicbrainz.org/ws/2"
 # MusicBrainz requires a descriptive User-Agent and allows ~1 request per second
 HEADERS = {"User-Agent": "wonder-music-trivia/1.0 (student project)"}
 MIN_INTERVAL = 1.1
+_session = requests.Session()
+_session.headers.update(HEADERS)
 
 
 class MusicBrainzAPI:
@@ -19,7 +21,7 @@ class MusicBrainzAPI:
             if wait > 0:
                 time.sleep(wait)
             cls._last_request = time.monotonic()
-            res = requests.get(f"{BASE_URL}{path}", params={**params, "fmt": "json"}, headers=HEADERS, timeout=15)
+            res = _session.get(f"{BASE_URL}{path}", params={**params, "fmt": "json"}, timeout=15)
             if res.status_code == 503:  # rate limited, back off and retry
                 time.sleep(3 * 2 ** attempt)  # 3, 6, 12, 24s
                 continue
