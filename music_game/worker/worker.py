@@ -3,7 +3,7 @@ import pika
 import redis
 from enums import Fields, SubmissionStatus, Categories
 from deezerAPI import DeezerAPI
-from musicBrainzAPI import MusicBrainzAPI
+from spotifyAPI import SpotifyAPI
 from textutil import normalize, contains_words, title_matches
 
 SONG_TTL = 7 * 24 * 3600  # cache songs for 1 week
@@ -23,8 +23,6 @@ class Worker:
         song = self.getCachedAnswer(job, question)
         if song is None:
             song = self.getNotCachedAnswer(job, question)
-        if song is not None and question.get(Fields.CATEGORY.value) == Categories.RELEASE_YEAR.value:
-            self.confirmYear(job, question, song)
 
         if song is None or not self.matchesQuestion(job, question, song):
             self.redis.hset(key, Fields.STATUS.value, SubmissionStatus.REJECTED.value)
@@ -57,7 +55,7 @@ class Worker:
     def getCachedAnswer(self, job, question):
         """Return the song from Redis, or None if it isn't cached."""
         song = self.redis.hgetall(self.songKey(job, question))
-        if not song:
+        if not song or "rank" not in song:
             return None
         # Redis gives back strings
         song["year"] = int(song["year"])
@@ -65,44 +63,27 @@ class Worker:
         return song
 
     def getNotCachedAnswer(self, job, question):
-        """Look the song up on ext API and cache it. Return None if it doesnt exist"""
-        song = DeezerAPI.search_song(job[Fields.ANSWER], **self.searchFilters(question))
-        # Deezer search is fuzzy, so make sure it found the song the player meant
+        """Look the song up on Spotify, enrich with Deezer rank, and cache it."""
+        song = SpotifyAPI.search_song(job[Fields.ANSWER], **self.searchFilters(question))
+        # Spotify search is fuzzy, so make sure it found the song the player meant
         if song and not title_matches(job[Fields.ANSWER], song["title"]):
             song = None
         if song:
-            song["year_confirmed"] = 0  # Deezer's year, see confirmYear
+            song["rank"] = self.fetchDeezerRank(song)
             key = self.songKey(job, question)
             self.redis.hset(key, mapping=song)
             self.redis.expire(key, SONG_TTL)
         return song
 
-    def confirmYear(self, job, question, song):
-        """Swap Deezer's year for the original release year from MusicBrainz, once per cached song.
-
-        Only done on release_year questions since MusicBrainz is slow (1 request/s).
-        If MusicBrainz is down the Deezer year is used and it is tried again next time."""
-        if str(song.get("year_confirmed")) == "1":
-            return
-        year, confirmed = self.originalYear(song)
-        song["year"] = year
-        if confirmed:
-            song["year_confirmed"] = 1
-            self.redis.hset(self.songKey(job, question), mapping={"year": year, "year_confirmed": 1})
-
     @staticmethod
-    def originalYear(song):
-        """Deezer's year is often a remaster/compilation, so prefer MusicBrainz's first release.
-
-        Returns (year, confirmed), confirmed is False if MusicBrainz couldn't be reached."""
+    def fetchDeezerRank(song):
+        """Best-effort Deezer rank lookup for obscurity scoring; 0 if unavailable."""
         try:
-            year = MusicBrainzAPI.first_release_year(song["title"], song["artist"])
+            deezer = DeezerAPI.search_song(song["title"], artist=song["artist"], need_year=False)
+            return int(deezer["rank"]) if deezer else 0
         except Exception as e:
-            print(f"MusicBrainz lookup failed, using Deezer year: {e!r}", file=sys.stderr, flush=True)
-            return song["year"], False
-        if year and (not song["year"] or year < song["year"]):
-            return year, True
-        return song["year"], True
+            print(f"Deezer rank lookup failed: {e!r}", file=sys.stderr, flush=True)
+            return 0
 
     def matchesQuestion(self, job, question, song):
         """Return True if the song fits the question's category"""
@@ -182,7 +163,7 @@ class Worker:
 
 
 if __name__ == "__main__":
-    for name in ["RABBIT_USER", "RABBIT_PASS", "RABBIT_HOST", "REDIS_HOST"]:
+    for name in ["RABBIT_USER", "RABBIT_PASS", "RABBIT_HOST", "REDIS_HOST", "SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET"]:
         if os.getenv(name) is None:
             raise Exception(f"{name} must be set in environment")
 
