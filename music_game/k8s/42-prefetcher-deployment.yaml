@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prefetcher
+  namespace: wonder
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prefetcher
+  template:
+    metadata:
+      labels:
+        app: prefetcher
+    spec:
+      nodeSelector:
+        node-role: bastian
+      imagePullSecrets:
+        - name: gitlab-registry-credentials
+      containers:
+        - name: prefetcher
+          image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/prefetcher:latest
+          imagePullPolicy: Always
+          envFrom:
+            - configMapRef:
+                name: env
+            - secretRef:
+                name: app-secrets
+            - secretRef:
+                name: spotify-secrets

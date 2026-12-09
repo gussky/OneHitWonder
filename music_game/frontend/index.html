@@ -166,6 +166,11 @@
     <p id="total"></p>
     <p>out of 500 points</p>
   </section>
+  <section id="distribution">
+    <h2>How you compare</h2>
+    <svg id="dist-chart" viewBox="0 0 400 130" role="img" aria-label="Score distribution chart" style="width:100%;height:auto;display:block;margin:8px 0;"></svg>
+    <p class="none" id="dist-note"></p>
+  </section>
   <section>
     <h2>Today's leaderboard</h2>
     <p class="none" id="no-scores" hidden>No scores yet.</p>
@@ -342,9 +347,12 @@ function answerRow({ answer, score }, yours) {
 
 // One answer per tier, so the list shows the whole range.
 function pickOthers(answers, mine) {
+  const mySong = (mine.song || "").toLowerCase();
+  const myAnswer = (mine.answer || "").toLowerCase();
   const perTier = new Map();
   for (const other of answers) {
-    if (other.answer.toLowerCase() === mine.answer.toLowerCase()) continue;
+    const otherLower = other.answer.toLowerCase();
+    if (otherLower === mySong || otherLower === myAnswer) continue;
     const tier = tierFor(other.score);
     if (!perTier.has(tier)) perTier.set(tier, other);
   }
@@ -352,8 +360,9 @@ function pickOthers(answers, mine) {
 }
 
 async function showEnd() {
+  const myTotal = game.results.reduce((sum, { score }) => sum + score, 0);
   $("end-title").textContent = `${game.player}, you scored`;
-  $("total").textContent = game.results.reduce((sum, { score }) => sum + score, 0);
+  $("total").textContent = myTotal;
   show("end");
   $("end-title").focus({ preventScroll: true });
 
@@ -363,6 +372,7 @@ async function showEnd() {
   ]);
 
   const leaderboard = scores?.leaderboard || [];
+  renderDistribution(myTotal, leaderboard);
   $("no-scores").hidden = leaderboard.length > 0;
   if (!scores) $("no-scores").textContent = "Couldn't load the leaderboard. Reload the page to try again.";
   $("leaderboard").replaceChildren(...leaderboard.map(({ player, score }) =>
@@ -375,6 +385,55 @@ async function showEnd() {
     if (!others.length) list.append(element("p", "none", "No other answers yet."));
     return element("li", "recap", element("h3", "", questions[i]), list);
   }));
+}
+
+function renderDistribution(myTotal, leaderboard) {
+  const svg = $("dist-chart");
+  const W = 400, H = 130, PAD_X = 16, BASE_Y = 104, TOP_Y = 22;
+  const plotW = W - 2 * PAD_X;
+  const useNormal = leaderboard.length < 5;
+
+  // Evaluate density at 51 points (0, 10, 20, ..., 500)
+  const pts = [];
+  for (let x = 0; x <= 500; x += 10) {
+    let y;
+    if (useNormal) {
+      const z = (x - 250) / 75;
+      y = Math.exp(-0.5 * z * z);
+    } else {
+      // Smooth kernel density estimate over actual player scores
+      y = leaderboard.reduce((sum, { score }) => {
+        const z = (x - score) / 45;
+        return sum + Math.exp(-0.5 * z * z);
+      }, 0);
+    }
+    pts.push({ x, y });
+  }
+
+  const maxY = Math.max(...pts.map((p) => p.y), 1e-6);
+  const toX = (s) => PAD_X + (Math.max(0, Math.min(500, s)) / 500) * plotW;
+  const toY = (v) => BASE_Y - (v / maxY) * (BASE_Y - TOP_Y);
+
+  const linePts = pts.map((p) => `${toX(p.x).toFixed(1)},${toY(p.y).toFixed(1)}`).join(" ");
+  const areaPts = `${toX(0)},${BASE_Y} ${linePts} ${toX(500)},${BASE_Y}`;
+  const mx = toX(myTotal).toFixed(1);
+  const labelAnchor = myTotal > 420 ? "end" : myTotal < 80 ? "start" : "middle";
+
+  svg.innerHTML = `
+    <polygon points="${areaPts}" fill="currentColor" fill-opacity="0.12" />
+    <polyline points="${linePts}" fill="none" stroke="currentColor" stroke-width="2" stroke-opacity="0.7" />
+    <line x1="${PAD_X}" y1="${BASE_Y}" x2="${W - PAD_X}" y2="${BASE_Y}" stroke="currentColor" stroke-opacity="0.25" />
+    <line x1="${mx}" y1="${TOP_Y - 4}" x2="${mx}" y2="${BASE_Y}" stroke="#e11d48" stroke-width="2" stroke-dasharray="3 2" />
+    <circle cx="${mx}" cy="${BASE_Y}" r="3.5" fill="#e11d48" />
+    <text x="${mx}" y="${TOP_Y - 8}" text-anchor="${labelAnchor}" font-size="11" font-weight="600" fill="#e11d48">You: ${myTotal}</text>
+    ${[0, 125, 250, 375, 500].map((t) =>
+      `<text x="${toX(t).toFixed(1)}" y="${BASE_Y + 16}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity="0.6">${t}</text>`
+    ).join("")}
+  `;
+
+  $("dist-note").textContent = useNormal
+    ? "Normal distribution shown (fewer than 5 players today)."
+    : `Based on ${leaderboard.length} players today.`;
 }
 
 /* ---------- Crowd ---------- */

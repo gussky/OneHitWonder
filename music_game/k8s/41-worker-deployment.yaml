@@ -26,3 +26,5 @@ spec:
                 name: env
             - secretRef:
                 name: app-secrets
+            - secretRef:
+                name: spotify-secrets
