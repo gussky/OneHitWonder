@@ -32,3 +32,6 @@ build-music-game:
       docker build --pull -t "$FRONTEND_IMG:$TAG" -t "$FRONTEND_IMG:latest" -f music_game/frontend/Dockerfile music_game
       docker push "$FRONTEND_IMG:$TAG"
       docker push "$FRONTEND_IMG:latest"
+      docker build --pull -t "$PREFETCHER_IMG:$TAG" -t "$PREFETCHER_IMG:latest" -f music_game/prefetcher/Dockerfile music_game
+      docker push "$PREFETCHER_IMG:$TAG"
+      docker push "$PREFETCHER_IMG:latest"

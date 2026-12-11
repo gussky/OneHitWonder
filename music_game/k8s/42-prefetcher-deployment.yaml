@@ -14,7 +14,7 @@ spec:
         app: prefetcher
     spec:
       nodeSelector:
-        node-role: bastian
+        node-role: bastion
       imagePullSecrets:
         - name: gitlab-registry-credentials
       containers:
