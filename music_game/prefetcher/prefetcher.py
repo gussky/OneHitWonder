@@ -25,8 +25,10 @@ def load_question_bank():
 def song_key(title: str, category: str, value: str) -> str:
     """Match Worker.songKey() so pre-warmed songs are cache hits."""
     answer = normalize(title).replace(" ", "_")
-    if category in (Categories.BY_ARTIST.value, Categories.BY_ALBUM.value) and value:
-        return f"{Fields.SONG.value}:{normalize(value).replace(' ', '_')}:{answer}"
+    # Worker.searchFilters() uses "artist" for by_artist and "album" for by_album
+    prefix = {Categories.BY_ARTIST.value: "artist", Categories.BY_ALBUM.value: "album"}.get(category)
+    if prefix and value:
+        return f"{Fields.SONG.value}:{prefix}={normalize(value).replace(' ', '_')}:{answer}"
     return f"{Fields.SONG.value}:{answer}"
 
 
