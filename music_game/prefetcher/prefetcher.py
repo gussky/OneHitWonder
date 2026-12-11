@@ -70,7 +70,8 @@ def warm_question_songs(r, q: dict):
         title = track["name"]
         artist = track["artists"][0]["name"]
         key = song_key(title, category, value)
-        if not title or r.exists(key):
+        # skip songs already cached, but replace a "not found" marker left by the worker
+        if not title or r.hexists(key, "rank"):
             continue
 
         release = track.get("album", {}).get("release_date") or ""
@@ -79,6 +80,7 @@ def warm_question_songs(r, q: dict):
         except Exception:
             rank = 0
 
+        r.delete(key)  # drop a "not found" marker, if there is one
         r.hset(
             key,
             mapping={
