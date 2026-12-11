@@ -7,6 +7,7 @@ from spotifyAPI import SpotifyAPI
 from textutil import normalize, contains_words, title_matches
 
 SONG_TTL = 7 * 24 * 3600  # cache songs for 1 week
+NOT_FOUND_TTL = 24 * 3600 # remember answers Spotify couldn't match for 1 day
 MAX_RANK = 1_000_000      # Deezer rank is roughly 0..1M, higher = more popular
 
 
@@ -21,7 +22,7 @@ class Worker:
 
         question = self.getQuestion(job)
         song = self.getCachedAnswer(job, question)
-        if song is None:
+        if song is None and not self.isKnownNotFound(job, question):
             song = self.getNotCachedAnswer(job, question)
 
         if song is None or not self.matchesQuestion(job, question, song):
@@ -62,17 +63,27 @@ class Worker:
         song["rank"] = int(song["rank"])
         return song
 
+    def isKnownNotFound(self, job, question):
+        """True if this answer was looked up recently and no matching song was found."""
+        return self.redis.hexists(self.songKey(job, question), "not_found")
+
     def getNotCachedAnswer(self, job, question):
-        """Look the song up on Spotify, enrich with Deezer rank, and cache it."""
+        """Look the song up on Spotify, rank with Deezer rank, and cache it.
+
+        If nothing matches, cache that too (for NOT_FOUND_TTL) so the same answer doesn't
+        cost a new Spotify call every time."""
         song = SpotifyAPI.search_song(job[Fields.ANSWER], **self.searchFilters(question))
         # Spotify search is fuzzy, so make sure it found the song the player meant
         if song and not title_matches(job[Fields.ANSWER], song["title"]):
             song = None
+        key = self.songKey(job, question)
         if song:
             song["rank"] = self.fetchDeezerRank(song)
-            key = self.songKey(job, question)
             self.redis.hset(key, mapping=song)
             self.redis.expire(key, SONG_TTL)
+        else:
+            self.redis.hset(key, "not_found", 1)
+            self.redis.expire(key, NOT_FOUND_TTL)
         return song
 
     @staticmethod
