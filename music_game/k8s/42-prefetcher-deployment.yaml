@@ -14,7 +14,7 @@ spec:
         app: prefetcher
     spec:
       nodeSelector:
-        node-role: bastian
+        node-role: bastion
       imagePullSecrets:
         - name: gitlab-registry-credentials
       containers:
@@ -27,4 +27,5 @@ spec:
             - secretRef:
                 name: app-secrets
             - secretRef:
-                name: spotify-secrets
+                name: spotify-secrets-melker #use "spotify-secrets" for gustavs 
+                                             #and "spotify-secrets-melker" for melkers
