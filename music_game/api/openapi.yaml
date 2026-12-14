@@ -37,17 +37,19 @@ paths:
           application/json:
             schema:
               type: object
-              required: [player, artist, title]
+              required: [player, question, answer]
               properties:
                 player:
                   type: string
                   example: "gustav"
-                artist:
+                question:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  example: 1
+                answer:
                   type: string
-                  example: "ASAP Rocky"
-                title:
-                  type: string
-                  example: "Praise the Lord"
+                  example: "Bohemian Rhapsody"
       responses:
         "202":
           description: Submission queued for scoring
@@ -65,12 +67,12 @@ paths:
                   player:
                     type: string
                     example: "gustav"
-                  artist:
+                  question:
+                    type: integer
+                    example: 1
+                  answer:
                     type: string
-                    example: "ASAP Rocky"
-                  title:
-                    type: string
-                    example: "Praise the Lord"
+                    example: "Bohemian Rhapsody"
                   status:
                     type: string
                     example: "queued"
