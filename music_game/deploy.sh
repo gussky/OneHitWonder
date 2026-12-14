@@ -13,13 +13,13 @@ if ! kubectl -n "$NAMESPACE" get secret gitlab-registry-credentials >/dev/null 2
   echo ""
   echo "=== GitLab Container Registry Login ==="
   read -rp "GitLab username: " GITLAB_USER
-  read -rsp "GitLab personal access token: " GITLAB_TOKEN
+  read -rsp "GitLab personal password: " GITLAB_PASSWORD
   echo ""
 
   kubectl -n "$NAMESPACE" create secret docker-registry gitlab-registry-credentials \
     --docker-server=gitlab.control.lth.se:5050 \
     --docker-username="$GITLAB_USER" \
-    --docker-password="$GITLAB_TOKEN"
+    --docker-password="$GITLAB_PASSWORD"
 fi
 
 ansible-vault view spotify-secrets.vault.yaml | kubectl apply -f -
