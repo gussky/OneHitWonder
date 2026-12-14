@@ -108,7 +108,8 @@ def seed_date(r, bank, target_date: str):
     if r.exists(f"question:{target_date}:1"):
         chosen = [r.hgetall(f"question:{target_date}:{i}") for i in range(1, 6)]
     else:
-        chosen = random.Random(target_date).sample(bank, 5)
+        #chosen = random.Random(target_date).sample(bank, 5)
+        chosen = bank[:5]
         pipe = r.pipeline()
         for i, q in enumerate(chosen, start=1):
             pipe.hset(

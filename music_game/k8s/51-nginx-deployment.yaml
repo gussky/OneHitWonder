@@ -20,7 +20,7 @@ spec:
       containers:
         - name: nginx
           image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/frontend:latest
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
           resources:

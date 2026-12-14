@@ -6,3 +6,4 @@ build_infrastrucutre/k3s.yaml
 build_infrastrucutre/inventory.ini
 inventory.ini
 secrets.vault.yaml
+PRESENTATION_COMMANDS.md

@@ -31,7 +31,7 @@ def ensure_questions_for_date(target_date: str):
     if len(bank) < 5:
         return []
 
-    chosen = random.Random(target_date).sample(bank, 5)
+    chosen = bank[:5]
     pipe = redis_DB.pipeline()
     for i, q in enumerate(chosen, start=1):
         pipe.hset(
