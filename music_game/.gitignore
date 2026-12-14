@@ -1,1 +1,8 @@
 .env
+__pycache__/
+*.pyc
+k3s.yaml
+build_infrastrucutre/k3s.yaml
+build_infrastrucutre/inventory.ini
+inventory.ini
+secrets.vault.yaml

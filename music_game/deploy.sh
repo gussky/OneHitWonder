@@ -1,33 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
 NAMESPACE="wonder"
+K8S_DIR="./k8s"
 
-export KUBECONFIG="${KUBECONFIG:-$(pwd)/k3s.yaml}"
+kubectl apply -f "$DIR/00-namespace.yaml"
 
-eval $(ssh-agent -s)
-ssh-add "${SSH_KEY_PATH:-$HOME/.ssh/id_ed25519}"
-rm -f ~/.ssh/known_hosts
+echo "Creating namespace '$NAMESPACE'..."
+kubectl apply -f "$K8S_DIR/00-namespace.yaml"
 
-echo "Creating VMs and installing k3s..."
-ansible-playbook build_infrastrucutre/create_bastion_and_workers.yaml
-ansible-playbook build_infrastrucutre/install-k3s.yaml
+# 3. Log in to GitLab Container Registry (if secret not already created)
+if ! kubectl -n "$NAMESPACE" get secret gitlab-registry-credentials >/dev/null 2>&1; then
+  echo ""
+  echo "=== GitLab Container Registry Login ==="
+  read -rp "GitLab username: " GITLAB_USER
+  read -rsp "GitLab personal access token: " GITLAB_TOKEN
+  echo ""
 
-echo "Applying namespace..."
-kubectl apply -f k8s/00-namespace.yaml
+  kubectl -n "$NAMESPACE" create secret docker-registry gitlab-registry-credentials \
+    --docker-server=gitlab.control.lth.se:5050 \
+    --docker-username="$GITLAB_USER" \
+    --docker-password="$GITLAB_TOKEN"
+fi
 
-echo "Applying secrets from Ansible Vaults..."
-ansible-vault view secrets.vault.yaml | kubectl apply -f -
 ansible-vault view spotify-secrets.vault.yaml | kubectl apply -f -
 
+echo ""
 echo "Applying Kubernetes manifests..."
-kubectl apply -f k8s/
+kubectl apply -f "$K8S_DIR/"
 
-echo "Waiting for deployments..."
+echo ""
+echo "Waiting for deployments to start..."
 for dep in redis rabbitmq app worker prefetcher nginx; do
-  if kubectl -n "$NAMESPACE" get deployment "$dep" >/dev/null 2>&1; then
-    kubectl -n "$NAMESPACE" rollout status "deployment/$dep"
-  fi
+  kubectl -n "$NAMESPACE" rollout status "deployment/$dep"
 done
 
-echo "Deployment complete."
+echo "Deployment complete! Frontend is exposed on NodePort 30081."
