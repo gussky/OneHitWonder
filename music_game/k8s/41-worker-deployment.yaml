@@ -27,5 +27,13 @@ spec:
             - secretRef:
                 name: app-secrets
             - secretRef:
-                name: spotify-secrets-melker #use "spotify-secrets" for gustavs 
-                                             #and "spotify-secrets-melker" for melkers
+                name:
+                  spotify-secrets #use "spotify-secrets" for gustavs
+                  #and "spotify-secrets-melker" for melkers
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
