@@ -6,12 +6,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 NAMESPACE="wonder"
 K8S_DIR="./k8s"
 
-kubectl apply -f "$DIR/00-namespace.yaml"
-
 echo "Creating namespace '$NAMESPACE'..."
 kubectl apply -f "$K8S_DIR/00-namespace.yaml"
 
-# 3. Log in to GitLab Container Registry (if secret not already created)
 if ! kubectl -n "$NAMESPACE" get secret gitlab-registry-credentials >/dev/null 2>&1; then
   echo ""
   echo "=== GitLab Container Registry Login ==="
