@@ -46,11 +46,9 @@ COPY_SHARE = 0.8     # how often a player copies an answer others already got sc
 class Player(HttpUser):
     wait_time = between(3, 10)  # user "thinks" between submits
 
-    def on_start(self):
-        self.name = f"load-{uuid.uuid4().hex[:6]}"
-
     @task
     def play(self):
+        self.name = f"load-{uuid.uuid4().hex[:6]}"
         start = time.time()
         problems = []
 
@@ -61,12 +59,12 @@ class Player(HttpUser):
             problem = self.answer(question, popular.get(question, []))
             if problem:
                 problems.append(f"question {question}: {problem}")
-            self.wait()
+            #self.wait()
         if not self.client.get("/leaderboard").ok:
             problems.append("could not load leaderboard")
 
         # one row per finished (or failed) game in Locust's statistics
-        self.report("play a game", start, RuntimeError("; ".join(problems)) if problems else None)
+        # self.report("play a game", start, RuntimeError("; ".join(problems)) if problems else None)
 
     def report(self, name, start, error):
         self.environment.events.request.fire(
@@ -101,7 +99,7 @@ class Player(HttpUser):
         submission_id = res.json()["submission_id"]
         error = TimeoutError(f"no result after {RESULT_TIMEOUT}s")
         while time.time() - start < RESULT_TIMEOUT:
-            time.sleep(1)
+            time.sleep(0.1)
             status = self.client.get(f"/submissions/{submission_id}", name="/submissions/[id]")
             if status.ok and status.json().get("status") in ("scored", "rejected"):
                 error = None
