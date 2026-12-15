@@ -1,0 +1,16 @@
+#tells Prometheus to read /metrics from every worker pod.
+#not in k8s/, since PodMonitor only exists after the monitoring chart is installed.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: worker
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [wonder]
+  selector:
+    matchLabels:
+      app: worker
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 15s

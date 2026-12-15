@@ -1,6 +1,8 @@
 import os, json, time, sys, math
 import pika
 import redis
+from prometheus_client import Counter, Histogram, start_http_server
+import spotifyAPI
 from enums import Fields, SubmissionStatus, Categories
 from deezerAPI import DeezerAPI
 from spotifyAPI import SpotifyAPI
@@ -9,6 +11,28 @@ from textutil import normalize, contains_words, title_matches
 SONG_TTL = 7 * 24 * 3600  # cache songs for 1 week
 NOT_FOUND_TTL = 24 * 3600 # remember answers Spotify couldn't match for 1 day
 MAX_RANK = 1_000_000      # Deezer rank is roughly 0..1M, higher = more popular
+METRICS_PORT = 8000       # Prometheus reads http://<pod>:8000/metrics
+
+JOBS = Counter("worker_jobs_total", "Finished jobs", ["result"])
+JOB_SECONDS = Histogram("worker_job_seconds", "Time to process one job")
+CACHE = Counter("worker_cache_total", "Song lookups in the Redis cache", ["result"])
+SPOTIFY = Counter("worker_spotify_searches_total", "Spotify search responses", ["status"])
+
+# start at 0, so the graphs also show the first time something happens
+for result in ["scored", "rejected", "failed"]:
+    JOBS.labels(result)
+for result in ["hit", "miss", "not_found"]:
+    CACHE.labels(result)
+for status in ["200", "429"]:
+    SPOTIFY.labels(status)
+
+
+def countSpotifySearch(response, *args, **kwargs):
+    if response.url.startswith(f"{spotifyAPI.BASE_URL}/search"):
+        SPOTIFY.labels(str(response.status_code)).inc()
+
+# counted here and not in spotifyAPI.py, since the prefetcher uses that file too
+spotifyAPI._session.hooks["response"].append(countSpotifySearch)
 
 
 class Worker:
@@ -22,7 +46,12 @@ class Worker:
 
         question = self.getQuestion(job)
         song = self.getCachedAnswer(job, question)
-        if song is None and not self.isKnownNotFound(job, question):
+        if song is not None:
+            CACHE.labels("hit").inc()
+        elif self.isKnownNotFound(job, question):
+            CACHE.labels("not_found").inc()
+        else:
+            CACHE.labels("miss").inc()
             song = self.getNotCachedAnswer(job, question)
 
         reason = self.rejectionReason(job, question, song)
@@ -31,10 +60,12 @@ class Worker:
                 Fields.STATUS.value: SubmissionStatus.REJECTED.value,
                 "reason": reason,
             })
+            JOBS.labels("rejected").inc()
             return
 
         score = self.calcScore(job, song)
         self.updateScore(job, song, score)
+        JOBS.labels("scored").inc()
 
     def getQuestion(self, job):
         """The question hash: question, question_category (optionally) question_value,
@@ -175,11 +206,13 @@ class Worker:
     def on_msg(self, ch, method, properties, body):
         try:
             job = json.loads(body.decode("utf-8"))
-            self.process_job(job)
+            with JOB_SECONDS.time():
+                self.process_job(job)
             print(f"Processed: {job['submission_id']}", flush=True)
             ch.basic_ack(method.delivery_tag)
         except Exception as e:
             # TODO: retry if Deezer or Redis is down. For now the job is dropped.
+            JOBS.labels("failed").inc()
             print(f"ERR processing: {e!r}", file=sys.stderr, flush=True)
             ch.basic_nack(method.delivery_tag, requeue=False)
 
@@ -206,4 +239,5 @@ if __name__ == "__main__":
     r = redis.Redis(host=os.environ["REDIS_HOST"], port=6379, decode_responses=True)
     creds = pika.PlainCredentials(os.environ["RABBIT_USER"], os.environ["RABBIT_PASS"])
     params = pika.ConnectionParameters(host=os.environ["RABBIT_HOST"], credentials=creds, heartbeat=30)
+    start_http_server(METRICS_PORT)
     Worker(r).run(params)

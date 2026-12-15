@@ -21,6 +21,9 @@ spec:
         - name: worker
           image: gitlab.control.lth.se:5050/regler/frtn90/2026/agroup04/worker:latest
           imagePullPolicy: IfNotPresent
+          ports:
+            - name: metrics
+              containerPort: 8000
           envFrom:
             - configMapRef:
                 name: env
