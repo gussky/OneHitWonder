@@ -101,6 +101,7 @@
   #end h2 { margin-bottom: 14px; font-size: 26px; }
   #end-title { outline: 0; }
   #total { font-size: clamp(96px, 16vw, 168px); font-weight: 700; line-height: 0.9; letter-spacing: -0.05em; color: var(--yellow); }
+  #play-again { margin-top: 20px; }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 9px 0; border-top: 1px solid var(--line); }
   .row > :first-child { overflow-wrap: anywhere; }
   .row > :last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -165,6 +166,7 @@
     <h2 id="end-title" tabindex="-1"></h2>
     <p id="total"></p>
     <p>out of 500 points</p>
+    <button id="play-again" type="button">Play again</button>
   </section>
   <section id="distribution">
     <h2>How you compare</h2>
@@ -208,7 +210,16 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 let questions = [];
 let saveKey = "";
+let playedKey = "";
 let game = { player: "", results: [] }; // results: [{ answer, score }], one per answered question
+
+const getPlayedNames = () => JSON.parse(localStorage.getItem(playedKey) || "[]");
+function markPlayed(name) {
+  if (!playedKey || !name) return;
+  const played = new Set(getPlayedNames());
+  played.add(name.trim().toLowerCase());
+  localStorage.setItem(playedKey, JSON.stringify([...played]));
+}
 
 /* ---------- API ---------- */
 
@@ -248,9 +259,11 @@ async function load() {
     const data = await api("/question");
     for (let n = 1; data[`question_${n}`]; n++) questions.push(data[`question_${n}`]);
     saveKey = `wonder:${data.date}`;
+    playedKey = `wonder:played:${data.date}`;
     game = JSON.parse(localStorage.getItem(saveKey)) || game;
     $("message").textContent = "";
-    $("player").value = localStorage.getItem("player") || "";
+    const savedPlayer = localStorage.getItem("player") || "";
+    $("player").value = getPlayedNames().includes(savedPlayer.trim().toLowerCase()) ? "" : savedPlayer;
     if (game.results.length) nextQuestion();
     else $("start-form").hidden = false;
   } catch (err) {
@@ -365,6 +378,7 @@ function pickOthers(answers, mine) {
 }
 
 async function showEnd() {
+  markPlayed(game.player);
   const myTotal = game.results.reduce((sum, { score }) => sum + score, 0);
   $("end-title").textContent = `${game.player}, you scored`;
   $("total").textContent = myTotal;
@@ -578,10 +592,22 @@ const crowd = (() => {
   return { setEnergy(value) { target = value; start(); } };
 })();
 
-$("start-form").addEventListener("submit", (event) => {
+$("start-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  game.player = $("player").value.trim();
-  if (!game.player) return;
+  const name = $("player").value.trim();
+  if (!name) return;
+  const scores = await api("/leaderboard").catch(() => null);
+  const onBoard = (scores?.leaderboard || []).some((r) => r.player.trim().toLowerCase() === name.toLowerCase());
+  if (getPlayedNames().includes(name.toLowerCase()) || onBoard) {
+    $("message").textContent = "That name has already been used today. Pick a different name.";
+    $("message").classList.add("bad");
+    $("player").focus();
+    $("player").select();
+    return;
+  }
+  $("message").textContent = "";
+  $("message").classList.remove("bad");
+  game.player = name;
   localStorage.setItem("player", game.player);
   nextQuestion();
 });
@@ -590,6 +616,20 @@ $("answer-form").addEventListener("submit", (event) => {
   submitAnswer();
 });
 $("next").addEventListener("click", nextQuestion);
+$("play-again").addEventListener("click", () => {
+  markPlayed(game.player);
+  if (saveKey) localStorage.removeItem(saveKey);
+  localStorage.removeItem("player");
+  game = { player: "", results: [] };
+  crowd.setEnergy(0);
+  $("start-form").hidden = false;
+  $("player").value = "";
+  $("player").placeholder = "New player name";
+  $("message").textContent = "";
+  $("message").classList.remove("bad");
+  show("start");
+  $("player").focus();
+});
 load();
 </script>
 </body>

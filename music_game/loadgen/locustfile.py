@@ -48,7 +48,7 @@ class Player(HttpUser):
 
     @task
     def play(self):
-        self.name = f"load-{uuid.uuid4().hex[:6]}"
+        self.name = f"load-{uuid.uuid4().hex[:10]}"
         start = time.time()
         problems = []
 
