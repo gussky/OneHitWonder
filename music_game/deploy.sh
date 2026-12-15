@@ -25,6 +25,11 @@ fi
 ansible-vault view spotify-secrets.vault.yaml | kubectl apply -f -
 
 echo ""
+echo "Labeling cluster nodes (bastion / worker)..."
+kubectl label nodes -l node-role.kubernetes.io/control-plane node-role=bastion --overwrite
+kubectl label nodes -l '!node-role.kubernetes.io/control-plane' node-role=worker --overwrite
+
+echo ""
 echo "Applying Kubernetes manifests..."
 kubectl apply -f "$K8S_DIR/"
 
