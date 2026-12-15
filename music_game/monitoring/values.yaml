@@ -1,0 +1,33 @@
+alertmanager:
+  enabled: false
+
+# turn off monitoring of kuberentes internal parts
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeProxy: {enabled: false}
+kubeEtcd: {enabled: false}
+
+prometheusOperator:
+  nodeSelector: {node-role: bastion}
+
+kube-state-metrics:
+  nodeSelector: {node-role: bastion}
+
+grafana:
+  nodeSelector: {node-role: bastion}
+  adminUser: wonder-admin
+  adminPassword: wonder-grafana
+
+prometheus:
+  prometheusSpec:
+    nodeSelector: {node-role: bastion}
+    retention: 2d
+    resources:
+      requests: {cpu: 200m, memory: 512Mi}
+      limits: {memory: 1500Mi}
+    # also pick up the monitors we add ourselves in step 2
+
+    #turn off default node selection, otherwise prometheus uses labels 
+    #belonging to this helm instance
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
