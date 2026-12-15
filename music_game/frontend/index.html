@@ -297,11 +297,11 @@ async function submitAnswer() {
   controls.forEach((el) => (el.disabled = false));
   if (result?.status === "scored") {
     const score = Math.round(Number(result.score));
-    game.results.push({ answer, score });
+    game.results.push({ answer, song: result.song || "", score });
     localStorage.setItem(saveKey, JSON.stringify(game));
     return revealScore(score);
   }
-  if (result) setStatus("That song doesn't fit the question. Try another one.", true);
+  if (result) setStatus(result.reason || "That song doesn't fit the question. Try another one.", true);
   $("answer").focus();
 }
 
@@ -347,12 +347,17 @@ function answerRow({ answer, score }, yours) {
 
 // One answer per tier, so the list shows the whole range.
 function pickOthers(answers, mine) {
-  const mySong = (mine.song || "").toLowerCase();
-  const myAnswer = (mine.answer || "").toLowerCase();
+  const mySong = (mine.song || "").trim().toLowerCase();
+  const myAnswer = (mine.answer || "").trim().toLowerCase();
   const perTier = new Map();
   for (const other of answers) {
-    const otherLower = other.answer.toLowerCase();
-    if (otherLower === mySong || otherLower === myAnswer) continue;
+    const otherLower = (other.answer || "").trim().toLowerCase();
+    const otherTitle = otherLower.split(" - ")[0].trim();
+    if (
+      otherLower === mySong ||
+      otherLower === myAnswer ||
+      (!mySong && otherTitle === myAnswer)
+    ) continue;
     const tier = tierFor(other.score);
     if (!perTier.has(tier)) perTier.set(tier, other);
   }

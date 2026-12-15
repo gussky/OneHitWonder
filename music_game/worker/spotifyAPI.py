@@ -67,14 +67,19 @@ class SpotifyAPI:
 
         queries = [f"{text} {artist or album}", text] if (artist or album) else [text]
 
-        hits = []
+        fallback = []
+        title_fallback = []
         for query in queries:
             found = cls._search(query)
-            hits = hits or found
+            fallback = fallback or found
             matching = [h for h in found if wanted(h)]
             if matching:
                 hits = matching
                 break
+            if not title_fallback:
+                title_fallback = [h for h in found if title_matches(text, h["name"])]
+        else:
+            hits = title_fallback or fallback
 
         if not hits:
             return None

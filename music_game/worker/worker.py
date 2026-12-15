@@ -25,8 +25,12 @@ class Worker:
         if song is None and not self.isKnownNotFound(job, question):
             song = self.getNotCachedAnswer(job, question)
 
-        if song is None or not self.matchesQuestion(job, question, song):
-            self.redis.hset(key, Fields.STATUS.value, SubmissionStatus.REJECTED.value)
+        reason = self.rejectionReason(job, question, song)
+        if reason is not None:
+            self.redis.hset(key, mapping={
+                Fields.STATUS.value: SubmissionStatus.REJECTED.value,
+                "reason": reason,
+            })
             return
 
         score = self.calcScore(job, song)
@@ -95,28 +99,49 @@ class Worker:
             print(f"Deezer rank lookup failed: {e!r}", file=sys.stderr, flush=True)
             return 0
 
-    def matchesQuestion(self, job, question, song):
-        """Return True if the song fits the question's category"""
+    def rejectionReason(self, job, question, song):
+        """Return None if the song fits the question's category, otherwise explain why it was rejected."""
+        if song is None:
+            return f'Couldn\'t find a song matching "{job[Fields.ANSWER]}". Check the spelling or include the artist.'
+
         category = question.get(Fields.CATEGORY.value)
         value = question.get(Fields.QUESTION_VALUE.value, "").strip()
         if not value:
             # no constraint stored for this question, any real song counts
-            return True
+            return None
 
+        song_label = f'"{song["title"]}" by {song["artist"]}'
         match category:
             case Categories.RELEASE_YEAR.value:
-                return str(song["year"]) == value
+                if str(song["year"]) == value:
+                    return None
+                year = int(song["year"]) if str(song["year"]).isdigit() else 0
+                if year <= 0:
+                    return f"Couldn't verify the release year for {song_label} (needed {value})."
+                if value.isdigit() and year > int(value):
+                    return f"{song_label} wasn't released until {year} (needed {value})."
+                return f"{song_label} was released in {year}, not {value}."
             case Categories.KEYWORD_IN_TITLE.value:
-                return normalize(value) in normalize(song["title"])
+                if normalize(value) in normalize(song["title"]):
+                    return None
+                return f'{song_label} doesn\'t have "{value}" in the title.'
             case Categories.BY_ARTIST.value:
-                return contains_words(song["artist"], value)
+                if contains_words(song["artist"], value):
+                    return None
+                return f'"{song["title"]}" is by {song["artist"]}, not {value}.'
             case Categories.BY_ALBUM.value:
-                return contains_words(song["album"], value)
+                if contains_words(song["album"], value):
+                    return None
+                return f'{song_label} is from the album "{song["album"]}", not "{value}".'
             case Categories.BY_SONG_TITLE.value:
-                return True
+                return None
             case _:
                 print(f"Unknown category {category!r}, accepting answer", file=sys.stderr, flush=True)
-                return True
+                return None
+
+    def matchesQuestion(self, job, question, song):
+        """Return True if the song fits the question's category"""
+        return self.rejectionReason(job, question, song) is None
 
     def calcScore(self, job, song):
         """Return 0-100, where a rarer answer scores higher."""
