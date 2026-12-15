@@ -85,6 +85,49 @@ Full infrastructure and cluster deployment steps are documented in [`music_game/
 3. **CI/CD & Rolling Updates:**
    Pushing to `main` triggers [`.gitlab-ci.yml`](.gitlab-ci.yml), which builds and pushes `app`, `worker`, and `frontend` images to the GitLab Container Registry (`gitlab.control.lth.se:5050`). Updated deployments are rolled out cleanly with `kubectl -n wonder rollout restart deployment/<name>` or `kubectl -n wonder set image ...`.
 
+### Monitoring with Prometheus and Grafana
+
+`deploy.sh` also installs Prometheus and Grafana (requires `helm`). Open Grafana from `music_game/` with:
+```bash
+./grafana.sh
+```
+The login is in [`music_game/monitoring/values.yaml`](music_game/monitoring/values.yaml). In **Explore**, choose the Prometheus data source, switch the query from **Builder** to **Code**, and paste one of these:
+
+**Jobs per second, by result** (`scored`, `rejected` or `failed`)
+```promql
+sum by (result) (rate(worker_jobs_total[2m]))
+```
+
+**Time per job, 95th percentile in seconds** (use `0.5` for the median)
+```promql
+histogram_quantile(0.95, sum by (le) (rate(worker_job_seconds_bucket[2m])))
+```
+
+**Cache lookups per second** (`miss` = Spotify was asked, `not_found` = remembered from an earlier failed search)
+```promql
+sum by (result) (rate(worker_cache_total[2m]))
+```
+
+**Cache hit rate, last hour** (share of answers that did not need Spotify)
+```promql
+sum(increase(worker_cache_total{result=~"hit|not_found"}[1h])) / sum(increase(worker_cache_total[1h]))
+```
+
+**Spotify searches per minute, by status** (`429` = blocked by the quota)
+```promql
+60 * sum by (status) (rate(worker_spotify_searches_total[2m]))
+```
+
+**Pods per service** (shows the autoscaling)
+```promql
+sum by (deployment) (kube_deployment_status_replicas_ready{namespace="wonder", deployment=~"app|worker|nginx"})
+```
+
+**CPU per service, in cores**
+```promql
+sum by (container) (rate(container_cpu_usage_seconds_total{namespace="wonder", container=~"app|worker|nginx"}[2m]))
+```
+
 ---
 
 ## 4. Cloud-Native Architecture and Twelve-Factor Compliance
