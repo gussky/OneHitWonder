@@ -126,7 +126,7 @@ paths:
                     example: "Melker sjunger låtar - Melker"
                   reason:
                     type: string
-                    example: "\"Billie Jean\" by Michael Jackson wasn't released until 1982 (needed 1975)."
+                    example: "\"Billie Jean\" by Michael Jackson wasn't released until 1982."
         "404":
           description: Answer invalid
   /leaderboard:

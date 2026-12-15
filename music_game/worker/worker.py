@@ -117,10 +117,10 @@ class Worker:
                     return None
                 year = int(song["year"]) if str(song["year"]).isdigit() else 0
                 if year <= 0:
-                    return f"Couldn't verify the release year for {song_label} (needed {value})."
+                    return f"Couldn't verify the release year for {song_label}."
                 if value.isdigit() and year > int(value):
-                    return f"{song_label} wasn't released until {year} (needed {value})."
-                return f"{song_label} was released in {year}, not {value}."
+                    return f"{song_label} wasn't released until {year}."
+                return f"{song_label} was released in {year}."
             case Categories.KEYWORD_IN_TITLE.value:
                 if normalize(value) in normalize(song["title"]):
                     return None
@@ -128,11 +128,11 @@ class Worker:
             case Categories.BY_ARTIST.value:
                 if contains_words(song["artist"], value):
                     return None
-                return f'"{song["title"]}" is by {song["artist"]}, not {value}.'
+                return f'"{song["title"]}" is by {song["artist"]}.'
             case Categories.BY_ALBUM.value:
                 if contains_words(song["album"], value):
                     return None
-                return f'{song_label} is from the album "{song["album"]}", not "{value}".'
+                return f'{song_label} is from the album "{song["album"]}".'
             case Categories.BY_SONG_TITLE.value:
                 return None
             case _:
