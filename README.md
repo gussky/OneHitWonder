@@ -83,7 +83,7 @@ Full infrastructure and cluster deployment steps are documented in [`music_game/
    kubectl apply -f k8s/
    ```
 3. **CI/CD & Rolling Updates:**
-   Pushing to `main` triggers [`.gitlab-ci.yml`](.gitlab-ci.yml), which builds and pushes `app`, `worker`, and `frontend` images to the GitLab Container Registry (`gitlab.control.lth.se:5050`). Updated deployments are rolled out cleanly with `kubectl -n wonder rollout restart deployment/<name>` or `kubectl -n wonder set image ...`.
+   Pushing to `main` triggers [`.gitlab-ci.yml`](.gitlab-ci.yml), which builds and pushes `app`, `worker`, and `frontend` images to the GitLab Container Registry (`gitlab.control.lth.se:5050`). Every image is tagged with its commit SHA. When the pipeline is green, run `./rolling-update.sh` from `music_game/` to roll out the latest commit on `main`, or `./rolling-update.sh <tag>` for a specific version.
 
 ### Monitoring with Prometheus and Grafana
 
