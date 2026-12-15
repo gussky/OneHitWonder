@@ -1,5 +1,7 @@
 # `Wonder`, the Crowd-Rarity Music Trivia
 
+IP: http://129.192.69.2:30081/
+
 A cloud, microservices-based **Crowd-Rarity Music Trivia** web application deployed on a K3s Kubernetes cluster on OpenStack. Players view daily music questions, submit guesses, and earn rarity scores based on how unique their song choice is compared to other players and global listens.
 
 ---
