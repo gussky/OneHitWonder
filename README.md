@@ -3,7 +3,9 @@
 IP: http://129.192.69.2:30081/
 
 A cloud, microservices-based **Crowd-Rarity Music Trivia** web application deployed on a K3s Kubernetes cluster on OpenStack. Players view daily music questions, submit guesses, and earn rarity scores based on how unique their song choice is compared to other players and global listens.
-
+![alt text](image-2.png)
+![alt text](image-1.png)
+![alt text](image.png)
 ---
 
 ## 1. Description & Microservices
